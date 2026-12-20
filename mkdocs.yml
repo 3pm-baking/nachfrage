@@ -1,0 +1,32 @@
+site_name: nachfrage
+site_description: "Demand forecasting for censored small-business data: censored likelihoods, sellout-time extrapolation, and newsvendor quantities for food producers, market vendors, and anyone whose best days sell out."
+site_url: https://nachfrage.germanbakingasheville.com
+repo_url: https://github.com/3pm-baking/nachfrage
+
+theme:
+  name: material
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/3pm-baking/nachfrage
+
+plugins:
+  - search
+
+nav:
+  - Introduction: index.md
+  - Case Studies:
+      - Stock-out Timing: case-studies/stockout-timing.md
+      - Bake by Shop: case-studies/bake-by-shop.md
+      - Spiral Down: case-studies/spiral-down.md
+      - DIY Shrinkage: case-studies/diy-shrinkage.md
+      - Demand Experiments: case-studies/demand-experiments.md
+      - Substitution: case-studies/substitution.md
+      - Event Tickets: case-studies/event-tickets.md
+      - Shelf Availability: case-studies/shelf-availability.md
+      - Farm Stand Export: case-studies/farm-stand-export.md
+      - Multi-site Pooling: case-studies/multi-site-pooling.md
+      - Sellout Time Gain: case-studies/sellout-time-gain.md
+      - Why Itemize: case-studies/why-itemize.md
+      - Price Elasticity: case-studies/price-elasticity.md
