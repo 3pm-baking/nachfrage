@@ -1,0 +1,119 @@
+# Case study: the farm stand export bridge
+
+A market-stand producer keeps two records: an itemized point-of-sale
+export (one row per item per day: date, item, quantity sold) and a hand
+written notebook column, how many of each item were made that day. Below:
+why planning from the export alone understocks a stand's best sellers, and
+the transform that joins them into the frame the model takes as-is
+(runnable: `examples/export_bridge.py`).
+
+## What the export records, and what it cannot
+
+The export is almost the record production planning needs, missing exactly
+one thing: it counts what sold, never what was prepared. A sellout day
+reads "16" whether demand was 16 or 40: the recorded quantity is a lower
+bound on demand, not a measurement of it, so sales are a censored version
+of demand (FreshRetailNet, corporate preprint, not peer reviewed:
+https://arxiv.org/abs/2505.16319).
+
+The bias is documented: naive sales rates are biased demand estimates even
+for items that rarely sell out (Anupindi, Dada and Gupta,
+https://doi.org/10.1287/mksc.17.4.406), and accounting for availability
+rather than treating recorded sales as demand significantly changes
+estimates in field data (Conlon and Mortimer,
+https://doi.org/10.1257/mic.5.4.1); Jain, Rudi and Wang quantify the
+ordering gain once stockout timing is added
+(https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html).
+
+## Why ratio planning understocks the repeat sellout
+
+The heuristics a stand naturally uses all read the export alone: the
+relative rule ("it sold twice as much as the other item, bring twice as
+much of it"; a common rule of thumb in market-vendor guidance, unaudited
+paraphrase, no primary source on file) and the doubling rule ("it sold out,
+so bring twice as much next week"). Both inherit the ceiling. Under the
+relative rule, an item pinned at 16 units can never out-sell a 20-unit item
+that never sells out: its observed share is set by the batch, not demand.
+The doubling rule starts from the capped number too: from a batch of 16 it
+cannot distinguish demand of 18 from demand of 60, so whether it lands
+near the truth is luck. And the export cannot even state the question
+"how often does demand exceed what I prepared?": the batch size is the one
+column it does not carry.
+
+## The bridge
+
+Join the two records on date and item, and every day becomes a censored
+observation, `sold` capped at `prepared`:
+
+```python
+sold_wide = pos.pivot_table(index="date", columns="item",
+                            values="quantity", aggfunc="sum")
+prepared_wide = production.pivot_table(index="date", columns="item",
+                                       values="prepared", aggfunc="sum")
+frame = (sold_wide.stack().rename("sold").reset_index()
+         .merge(prepared_wide.stack().rename("prepared").reset_index(),
+                on=["date", "item"], how="outer")
+         .rename(columns={"item": "product"})
+         .dropna(subset=["sold", "prepared"]))  # no batch, no bound
+```
+
+That frame, with `sold`, `prepared` and `product` columns, is exactly what
+`DemandModel.build` takes. The default likelihood is a censored
+NegativeBinomial: a row where `sold == prepared` contributes
+P(demand >= prepared) instead of a false exact count, so sellout days push
+the fit upward instead of anchoring it at the batch size (PyMC example:
+https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html),
+and `sample_product_predictive()` draws uncensored demand per product for
+the newsvendor quantity choice.
+
+## Worked result
+
+`examples/export_bridge.py` simulates 72 market weeks for three products
+(seed 7). The hand pie's true mean demand is 32; the stand brings 16
+almost every week, with six one-off 24-unit weeks:
+
+| product        | export avg sold | ratio plan | censored fit | true mean |
+|----------------|-----------------|------------|--------------|-----------|
+| Rye loaf       | 14.7            | 21         | 19           | 18        |
+| Apple hand pie | 16.2            | 18         | 40           | 32        |
+| Pretzel (bag)  | 8.0             | 11         | 10           | 9         |
+
+The export makes the stuck item look barely stronger than the loaf, and
+the ratio planner strands it at 18 units while the loaf keeps 21. The
+censored fit reads past the ceiling: 96 of 216 rows entered the likelihood
+as bounds, and a bound on a sellout day points up, not down. Scored
+against the true demand law, the pie line earns about $76 per week under
+the fitted quantity versus about $55 under the ratio plan; the stand total
+moves from about $148 to about $168 per week. Synthetic numbers, showing
+direction, not a benchmark.
+
+## What the fit still cannot see
+
+- The fit's pie number overshoots the truth (40 versus 32). Every pie row
+  is censored at or below 24, so above the highest batch ever prepared the
+  record says nothing: bounds keep the estimate off the ceiling but cannot
+  pin the tail.
+- Censoring is not always costly: Besbes and Muharremoglu show it can be
+  asymptotically harmless when stockouts are frequent relative to demand
+  variability (https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html).
+- Two upgrades tighten the tail: occasional deliberate over-preparation,
+  which gives the model uncensored high-bound days
+  ([Designing your own censored observations](demand-experiments.md)), and
+  recording *when* the product sold out
+  ([Stock-out timing and censored demand](stockout-timing.md)).
+
+## Caveats
+
+- The notebook column cannot be reconstructed later: the bridge drops
+  export days with no production entry rather than fabricating a zero bound.
+- Join on stable item names: a renamed item looks like a discontinued
+  product plus a new one, and both halves lose their history. And
+  day-grain dollar totals cannot substitute for the itemized export: the
+  model frame needs unit counts per product.
+
+## References
+
+- Jain, Rudi, Wang (2015), "Demand Estimation and Ordering Under Censoring," Operations Research 63(1): https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html
+- Anupindi, Dada, Gupta (1998), "Estimation of Consumer Demand with Stock-Out Based Substitution," Marketing Science 17(4): https://doi.org/10.1287/mksc.17.4.406
+- Conlon, Mortimer (2013), "Demand Estimation Under Incomplete Product Availability," AEJ: Microeconomics 5(4): https://doi.org/10.1257/mic.5.4.1
+- Besbes, Muharremoglu (2013), "On Implications of Demand Censoring," Management Science 59(6): https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html

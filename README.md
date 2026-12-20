@@ -162,6 +162,50 @@ constructs the same graph. Pass it explicitly only when loading a trace that
 wasn't written by `to_netcdf` (e.g. a raw `pm.sample` result) — the term
 classes must be registered, which importing `nachfrage.terms` does.
 
+## Case studies
+
+- [Stock-out timing and censored demand](docs/case-studies/stockout-timing.md):
+  why sellout days bias production planning, and why recording *when* you sold
+  out recovers most of the lost information (Jain, Rudi & Wang, 2015).
+- [How much to bake, shop by shop](docs/case-studies/bake-by-shop.md):
+  sellout-time extrapolation with per-venue pooling for food producers with
+  multiple locations.
+- [The forecast that ratchets down](docs/case-studies/spiral-down.md):
+  the spiral-down effect: why re-forecasting from sold-out periods walks your
+  best sellers' forecasts to zero, and the cheapest fixes.
+- [Partial pooling in a spreadsheet](docs/case-studies/diy-shrinkage.md):
+  empirical Bayes shrinkage with copyable formulas, no code required, for
+  owners of a few thin-data locations.
+- [Designing your own censored observations](docs/case-studies/demand-experiments.md):
+  limited drops, waitlists, and probe days as deliberate demand experiments
+  for makers and preorder sellers.
+- [Where does the demand go?](docs/case-studies/substitution.md):
+  recapture vs spill when a product runs out, and what that does to your
+  other products' numbers.
+- [Capacity-censored demand for events](docs/case-studies/event-tickets.md):
+  arrival-curve modeling for venues and market-day vendors whose best days
+  sell out early.
+- [Divide by availability, not calendar days](docs/case-studies/shelf-availability.md):
+  the in-stock-days correction, record inaccuracy, and the availability flag
+  habit for small retailers.
+- [From a sales export to bake quantities](docs/case-studies/farm-stand-export.md):
+  the export bridge: point the library at the CSV your point of sale already
+  produces, and turn a what-sold export into censored observations and
+  quantities, with runnable code.
+- [Pooling demand across locations](docs/case-studies/multi-site-pooling.md):
+  partial pooling with `GroupContribution`: a 6-week site borrows product
+  structure and a level from a 36-week site, and you see the price of the
+  shrinkage.
+- [What sellout times add](docs/case-studies/sellout-time-gain.md):
+  the information gain from recording when you sold out, quantified on the
+  same data against the censored-only baseline.
+- [Why per-product rows beat daily totals](docs/case-studies/why-itemize.md):
+  the same demand read at two grains: day totals support batch size, itemized
+  rows unlock per-product quantities, pooling, and censoring detection.
+- [Price elasticity from your own sales history](docs/case-studies/price-elasticity.md):
+  one `log_price` column turns the model into a log-log elasticity fit that
+  feeds counterfactual quantities and profit profiles.
+
 ## License
 
 MIT
