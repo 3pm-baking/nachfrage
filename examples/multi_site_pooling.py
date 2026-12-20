@@ -18,9 +18,18 @@ not a guarantee.
 Run:
 
     uv run nachfrage/examples/multi_site_pooling.py
+
+With ``--figures`` the same fit also writes the case study's PNGs to
+``docs/case-studies/images/multi-site-pooling/`` (requires the ``plot``
+dependency group):
+
+    uv run --group plot nachfrage/examples/multi_site_pooling.py --figures
 """
 
 from __future__ import annotations
+
+import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -47,6 +56,13 @@ BATCH_FACTOR = {
 TRUTH = {"Rye loaf": 18.0, "Seeded roll": 12.0, "Pretzel (bag)": 9.0}
 REFERENCE_PRODUCT = "Rye loaf"
 REFERENCE_SITE = "Riverside market"
+FIGURE_DIR = (
+    Path(__file__).resolve().parents[1]
+    / "docs"
+    / "case-studies"
+    / "images"
+    / "multi-site-pooling"
+)
 
 
 def make_frame() -> pd.DataFrame:
@@ -90,6 +106,14 @@ def pooled_terms() -> list:
     ]
 
 
+def pooled_model(frame: pd.DataFrame) -> DemandModel:
+    """Build and fit the pooled model on the frame."""
+    model = DemandModel(terms=pooled_terms(), group="product")
+    model.build(frame)
+    model.fit(draws=500, tune=500, chains=2, random_seed=1, progressbar=False)
+    return model
+
+
 def group_multipliers(model: DemandModel, group: str) -> pd.Series:
     """Posterior-mean group offsets, exponentiated and made relative.
 
@@ -105,7 +129,150 @@ def group_multipliers(model: DemandModel, group: str) -> pd.Series:
     return np.exp(mean_offset - reference)
 
 
+def observed_average(frame: pd.DataFrame, site: str, product: str) -> float:
+    """Mean recorded sold for one product at one site (capped at prepared)."""
+    rows = frame[(frame["site"] == site) & (frame["product"] == product)]
+    return float(rows["sold"].mean())
+
+
+def site_traffic(model: DemandModel) -> tuple[list[float], list[float]]:
+    """Fitted and true relative site traffic, in WEEKS order."""
+    site_mult = group_multipliers(model, "site")
+    truth = [SITE_SCALE[s] / SITE_SCALE[REFERENCE_SITE] for s in WEEKS]
+    fitted = [float(site_mult.sel(site=s)) for s in WEEKS]
+    return fitted, truth
+
+
+def write_figures(
+    model: DemandModel, frame: pd.DataFrame, summary: pd.DataFrame
+) -> None:
+    """Write the case study's figures as PNGs (imports matplotlib here only)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    FIGURE_DIR.mkdir(parents=True, exist_ok=True)
+
+    sites = list(WEEKS)
+    fitted, truth = site_traffic(model)
+
+    # Figure 1: fitted vs true relative traffic per site, shrinkage visible.
+    fig, ax = plt.subplots(figsize=(7.0, 4.2))
+    x = np.arange(len(sites))
+    ax.axhline(1.0, color="grey", linestyle=":", linewidth=1)
+    ax.text(
+        len(sites) - 0.55,
+        1.01,
+        "network mean (Riverside = 1.00)",
+        color="grey",
+        fontsize=9,
+        ha="right",
+    )
+    ax.scatter(
+        x, truth, marker="o", s=70, color="tab:green", label="true traffic", zorder=3
+    )
+    ax.scatter(
+        x, fitted, marker="D", s=60, color="tab:blue", label="fitted traffic", zorder=3
+    )
+    ax.annotate(
+        "",
+        xy=(x[1], fitted[1]),
+        xytext=(x[1], truth[1]),
+        arrowprops={"arrowstyle": "->", "color": "tab:red", "linewidth": 1.5},
+    )
+    ax.annotate(
+        "the pull of pooling",
+        (x[1], (truth[1] + fitted[1]) / 2),
+        textcoords="offset points",
+        xytext=(12, -4),
+        color="tab:red",
+        fontsize=9,
+    )
+    ax.annotate(
+        "reference site: fitted 1.00, true 1.00",
+        (x[0], truth[0]),
+        textcoords="offset points",
+        xytext=(-10, -22),
+        fontsize=9,
+    )
+    ax.annotate(
+        f"true {truth[1]:.2f}",
+        (x[1], truth[1]),
+        textcoords="offset points",
+        xytext=(-58, -6),
+    )
+    ax.annotate(
+        f"fitted {fitted[1]:.2f}",
+        (x[1], fitted[1]),
+        textcoords="offset points",
+        xytext=(-70, 6),
+    )
+    ax.set_xticks(x, sites)
+    ax.set_ylabel("traffic relative to Riverside market")
+    ax.set_ylim(0.5, 1.15)
+    ax.set_title("Relative site traffic: fitted vs true")
+    ax.legend(loc="lower right", fontsize=9)
+    fig.tight_layout()
+    site_path = FIGURE_DIR / "site-traffic-shrinkage.png"
+    fig.savefig(site_path, dpi=150)
+    plt.close(fig)
+    print(
+        f"  figure 1, {site_path.name}: site traffic fitted "
+        f"{fitted[1]:.2f} vs truth {truth[1]:.2f} (network mean 1.00)"
+    )
+
+    # Figure 2: fitted stall demand levels vs truth (the overshoot).
+    stall = summary[summary["site"] == "Orchard square"].set_index("product")
+    products = list(TRUTH)
+    true_means = [TRUTH[p] * SITE_SCALE["Orchard square"] for p in products]
+    fitted_means = [float(stall.loc[p, "demand_mean"]) for p in products]
+    obs_means = [observed_average(frame, "Orchard square", p) for p in products]
+
+    fig, ax = plt.subplots(figsize=(7.0, 4.2))
+    x = np.arange(len(products))
+    width = 0.26
+    ax.bar(x - width, true_means, width, label="true mean", color="tab:green")
+    ax.bar(x, fitted_means, width, label="fitted mean", color="tab:blue")
+    ax.bar(x + width, obs_means, width, label="recorded avg (capped)", color="tab:grey")
+    for xi, (f, t) in enumerate(zip(fitted_means, true_means, strict=True)):
+        overshoot = (f - t) / t * 100
+        ax.annotate(
+            f"+{overshoot:.0f}%",
+            (xi, f),
+            textcoords="offset points",
+            xytext=(0, 3),
+            ha="center",
+            color="tab:blue",
+            fontsize=9,
+        )
+    ax.set_xticks(x, products)
+    ax.set_ylabel("weekly demand per product")
+    ax.set_title("Orchard square: fitted levels overshoot the truth")
+    ax.legend(fontsize=9)
+    fig.tight_layout()
+    level_path = FIGURE_DIR / "site-level-overshoot.png"
+    fig.savefig(level_path, dpi=150)
+    plt.close(fig)
+    for product, f, t in zip(products, fitted_means, true_means, strict=True):
+        print(
+            f"  figure 2, {product}: fitted {f:.1f} vs truth {t:.1f} "
+            f"(+{(f - t) / t * 100:.0f}% overshoot)"
+        )
+
+    for path in (site_path, level_path):
+        print(f"  wrote {path} ({path.stat().st_size} bytes)")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--figures",
+        action="store_true",
+        help="write the case study figures as PNGs instead of the text report",
+    )
+    args = parser.parse_args()
+
     frame = make_frame()
     sellouts = int((frame["sold"] == frame["prepared"]).sum())
 
@@ -117,12 +284,17 @@ def main() -> None:
     )
     print(frame.head(3).to_string(index=False))
 
+    model = pooled_model(frame)
+    summary = summarize_demand(model).sort_values(["site", "product"])
+
+    if args.figures:
+        print(f"Figures mode: writing PNGs to {FIGURE_DIR}")
+        print("=" * 74)
+        write_figures(model, frame, summary)
+        return
+
     print("\nPart 2 -- pooled fit: uncensored demand per product x site")
     print("=" * 74)
-    model = DemandModel(terms=pooled_terms(), group="product")
-    model.build(frame)
-    model.fit(draws=500, tune=500, chains=2, random_seed=1, progressbar=False)
-    summary = summarize_demand(model).sort_values(["site", "product"])
     header = (
         f"  {'product':14s} {'site':17s} {'n_obs':>5s} {'n_soldout':>9s} "
         f"{'obs avg':>7s} {'fit mean':>8s} {'true mean':>9s}"
@@ -131,9 +303,7 @@ def main() -> None:
     for _, row in summary.iterrows():
         site_scale = SITE_SCALE[row["site"]]
         true_mu = TRUTH[row["product"]] * site_scale
-        observed = frame[
-            (frame["site"] == row["site"]) & (frame["product"] == row["product"])
-        ]["sold"].mean()
+        observed = observed_average(frame, row["site"], row["product"])
         print(
             f"  {row['product']:14s} {row['site']:17s} {int(row['n_obs']):5d} "
             f"{int(row['n_censored']):9d} {observed:7.1f} "

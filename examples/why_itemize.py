@@ -22,16 +22,33 @@ truth it was generated from.
 
 Run:
 
-    uv run nachfrage/examples/why_itemize.py
+    uv run examples/why_itemize.py
+
+Add ``--figures`` to write the two case-study PNGs
+(docs/case-studies/images/why-itemize/) instead of printing the text
+report:
+
+    uv run --group plot examples/why_itemize.py --figures
 """
 
 from __future__ import annotations
+
+import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from nachfrage import DemandModel, optimal_quantity
 from nachfrage.terms import default_terms
+
+FIGURE_DIR = (
+    Path(__file__).resolve().parents[1]
+    / "docs"
+    / "case-studies"
+    / "images"
+    / "why-itemize"
+)
 
 RNG = np.random.default_rng(19)
 SCORE_RNG = np.random.default_rng(2024)
@@ -113,8 +130,169 @@ def truth_score(
     }
 
 
-def main() -> None:
+def build_results() -> dict:
+    """Run both grains end to end: frames, fits, plans, scores.
+
+    All randomness flows from the module seeds in a fixed call order, so
+    every run reproduces the same numbers and the same figures.
+    """
     item, totals = make_frames()
+    item_model = fit_model(item, seed=19)
+    total_model = fit_model(totals, seed=23)
+    item_ppd = item_model.sample_product_predictive()
+    total_ppd = total_model.sample_product_predictive()
+
+    # Itemized plan: one optimized quantity per product.
+    fitted_plan: dict[str, int] = {}
+    fitted_mean: dict[str, float] = {}
+    for i, product in enumerate(item_ppd.coords["product"].values):
+        result = optimal_quantity(
+            item_ppd.values[:, i],
+            price=PRICES[product],
+            unit_cost=COSTS[product],
+            n_observations=TRUTH[product][2],
+        )
+        fitted_plan[product] = int(result.best_q)
+        fitted_mean[product] = float(item_ppd.values[:, i].mean())
+
+    # Total plan: one optimized quantity for the whole day, then the only
+    # allocation that needs no item-level knowledge: equal thirds.
+    total_q = optimal_quantity(
+        total_ppd.values[:, 0],
+        price=7.0,
+        unit_cost=2.0,
+    ).best_q
+    split_q = int(np.round(total_q / 3))
+    total_plan = dict.fromkeys(TRUTH, split_q)
+
+    scores = {}
+    for product, (mu, _, _) in TRUTH.items():
+        s_item = truth_score(fitted_plan[product], mu, PRICES[product], COSTS[product])
+        s_split = truth_score(total_plan[product], mu, PRICES[product], COSTS[product])
+        scores[product] = (s_item, s_split)
+    return {
+        "item": item,
+        "totals": totals,
+        "fitted_plan": fitted_plan,
+        "fitted_mean": fitted_mean,
+        "total_plan": total_plan,
+        "total_q": int(total_q),
+        "split_q": split_q,
+        "scores": scores,
+    }
+
+
+def figures(results: dict) -> None:
+    """Write the case-study PNGs. Matplotlib is imported here only."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    FIGURE_DIR.mkdir(parents=True, exist_ok=True)
+    products = list(TRUTH)
+    true_mu = [TRUTH[p][0] for p in products]
+    item_plan = [results["fitted_plan"][p] for p in products]
+    split_plan = [results["total_plan"][p] for p in products]
+    x = np.arange(len(products))
+    width = 0.27
+
+    def annotate(ax, rects):
+        for rect in rects:
+            ax.annotate(
+                f"{rect.get_height():.0f}",
+                xy=(rect.get_x() + rect.get_width() / 2, rect.get_height()),
+                xytext=(0, 2),
+                textcoords="offset points",
+                ha="center",
+                fontsize=9,
+            )
+
+    # Figure 1: plan quantities per product vs the equal split and truth.
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    b1 = ax.bar(x - width, true_mu, width, label="true mean demand")
+    b2 = ax.bar(x, item_plan, width, label="itemized plan")
+    b3 = ax.bar(x + width, split_plan, width, label="equal split of the total")
+    for bars in (b1, b2, b3):
+        annotate(ax, bars)
+    ax.set_xticks(x, products)
+    ax.set_ylabel("units per day")
+    ax.set_title(
+        "Plans for the same history: itemized rows give each product its\n"
+        "own quantity; the daily total can only be split into equal thirds"
+    )
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(FIGURE_DIR / "plan-quantities.png", dpi=150)
+    plt.close(fig)
+
+    # Figure 2: daily loss decomposition (lost sales vs waste), both plans.
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    lost_split = [results["scores"][p][1]["lost"] for p in products]
+    waste_split = [results["scores"][p][1]["waste"] for p in products]
+    lost_item = [results["scores"][p][0]["lost"] for p in products]
+    waste_item = [results["scores"][p][0]["waste"] for p in products]
+    b1 = ax.bar(
+        x - width / 2, lost_split, width, color="#c44e52", label="lost sales, split"
+    )
+    ax.bar(
+        x - width / 2,
+        waste_split,
+        width,
+        bottom=lost_split,
+        color="#dd8452",
+        label="waste, split",
+    )
+    b3 = ax.bar(
+        x + width / 2, lost_item, width, color="#4c72b0", label="lost sales, itemized"
+    )
+    ax.bar(
+        x + width / 2,
+        waste_item,
+        width,
+        bottom=lost_item,
+        color="#8cb3e0",
+        label="waste, itemized",
+    )
+    for b, ls, ws in ((b1, lost_split, waste_split), (b3, lost_item, waste_item)):
+        for rect, lost, waste in zip(b, ls, ws, strict=True):
+            ax.annotate(
+                f"{lost:.1f}+{waste:.1f}",
+                xy=(rect.get_x() + rect.get_width() / 2, lost + waste),
+                xytext=(0, 2),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+            )
+    ax.set_xticks(x, products)
+    ax.set_ylabel("units per day")
+    ax.set_ylim(0, 24)
+    ax.set_title(
+        "Daily loss under each plan: lost sales plus waste, units per day\n"
+        "(the equal split starves the loaf and pads the cookie)"
+    )
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIGURE_DIR / "daily-loss-decomposition.png", dpi=150)
+    plt.close(fig)
+    print(f"wrote 2 figures to {FIGURE_DIR}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--figures",
+        action="store_true",
+        help="write the case-study PNGs instead of printing the text report",
+    )
+    args = parser.parse_args()
+    results = build_results()
+    if args.figures:
+        figures(results)
+        return
+
+    item = results["item"]
+    totals = results["totals"]
 
     print("Part 1 -- the same demand at two grains")
     print("=" * 74)
@@ -145,33 +323,11 @@ def main() -> None:
 
     print("\nPart 3 -- two fits on the same history")
     print("=" * 74)
-    item_model = fit_model(item, seed=19)
-    total_model = fit_model(totals, seed=23)
-    item_ppd = item_model.sample_product_predictive()
-    total_ppd = total_model.sample_product_predictive()
-
-    # Itemized plan: one optimized quantity per product.
-    fitted_plan: dict[str, int] = {}
-    fitted_mean: dict[str, float] = {}
-    for i, product in enumerate(item_ppd.coords["product"].values):
-        result = optimal_quantity(
-            item_ppd.values[:, i],
-            price=PRICES[product],
-            unit_cost=COSTS[product],
-            n_observations=TRUTH[product][2],
-        )
-        fitted_plan[product] = int(result.best_q)
-        fitted_mean[product] = float(item_ppd.values[:, i].mean())
-
-    # Total plan: one optimized quantity for the whole day, then the only
-    # allocation that needs no item-level knowledge: equal thirds.
-    total_q = optimal_quantity(
-        total_ppd.values[:, 0],
-        price=7.0,
-        unit_cost=2.0,
-    ).best_q
-    split_q = int(np.round(total_q / 3))
-    total_plan = dict.fromkeys(TRUTH, split_q)
+    fitted_plan = results["fitted_plan"]
+    fitted_mean = results["fitted_mean"]
+    total_plan = results["total_plan"]
+    total_q = results["total_q"]
+    split_q = results["split_q"]
 
     print("  fitted demand mean per product (itemized fit):")
     for product in TRUTH:
@@ -198,8 +354,7 @@ def main() -> None:
     print(header)
     total_profit_item = total_profit_split = 0.0
     for product, (mu, _, _) in TRUTH.items():
-        s_item = truth_score(fitted_plan[product], mu, PRICES[product], COSTS[product])
-        s_split = truth_score(total_plan[product], mu, PRICES[product], COSTS[product])
+        s_item, s_split = results["scores"][product]
         total_profit_item += s_item["profit"]
         total_profit_split += s_split["profit"]
         print(

@@ -21,10 +21,16 @@ same history. The data is simulated, so the script can also show the truth.
 Run:
 
     uv run nachfrage/examples/export_bridge.py
+
+With ``--figures`` the same run additionally writes the two case-study PNGs
+used by ``docs/case-studies/farm-stand-export.md``:
+
+    uv run --group plot nachfrage/examples/export_bridge.py --figures
 """
 
 from __future__ import annotations
 
+import argparse
 import tempfile
 from pathlib import Path
 
@@ -161,7 +167,118 @@ def expected_profit(quantity: int, mu: float, price: float, cost: float) -> floa
     return float(sold.mean() * price - quantity * cost)
 
 
+def write_figures(frame: pd.DataFrame, naive: pd.Series, fitted: pd.Series) -> None:
+    """Write the case-study PNGs next to the page that embeds them.
+
+    matplotlib is imported here and only here, so the default text mode
+    keeps its dependency footprint. Both figures are deterministic: the
+    same seed produces the same frame, and nothing here draws random
+    numbers.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_dir = (
+        Path(__file__).resolve().parent.parent
+        / "docs"
+        / "case-studies"
+        / "images"
+        / "farm-stand-export"
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Figure (a): one product's weeks. The stuck item: sold dots against
+    # the prepared cap, with the capped weeks marked as bounds.
+    pie = frame[frame["product"] == "Apple hand pie"].sort_values("date")
+    weeks = np.arange(len(pie))
+    capped = (pie["sold"] == pie["prepared"]).to_numpy()
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.plot(
+        weeks,
+        pie["prepared"],
+        drawstyle="steps-post",
+        color="0.4",
+        linewidth=1.5,
+        label="prepared (the cap)",
+    )
+    ax.scatter(
+        weeks[~capped],
+        pie["sold"].to_numpy()[~capped],
+        s=18,
+        color="0.2",
+        label="sold (uncensored)",
+    )
+    ax.scatter(
+        weeks[capped],
+        pie["sold"].to_numpy()[capped],
+        s=22,
+        marker="x",
+        color="crimson",
+        label="sold at cap (a bound)",
+    )
+    ax.set_xlabel("market week")
+    ax.set_ylabel("units")
+    ax.set_title("Apple hand pie: 72 weeks of sold against prepared")
+    ax.legend(loc="lower left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out_dir / "pie-weeks.png", dpi=150)
+    plt.close(fig)
+
+    # Figure (b): the two planners' proposed quantities against the true
+    # demand mean. Only visible here because the record is simulated.
+    products = list(TRUTH)
+    x = np.arange(len(products))
+    width = 0.3
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    bar_ratio = ax.bar(
+        x - width / 2,
+        [int(naive[p]) for p in products],
+        width,
+        color="0.7",
+        label="ratio plan (export only)",
+    )
+    bar_fit = ax.bar(
+        x + width / 2,
+        [int(fitted[p]) for p in products],
+        width,
+        color="#2a6f97",
+        label="censored fit",
+    )
+    ax.scatter(
+        x,
+        [TRUTH[p][0] for p in products],
+        marker="D",
+        color="black",
+        zorder=3,
+        label="true demand mean (simulated)",
+    )
+    ax.bar_label(bar_ratio, fontsize=8)
+    ax.bar_label(bar_fit, fontsize=8)
+    ax.set_xticks(x, products)
+    ax.set_ylabel("proposed quantity (units)")
+    ax.set_title("Two planners on the same history, against the truth")
+    ax.legend(loc="upper left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out_dir / "planners-vs-truth.png", dpi=150)
+    plt.close(fig)
+
+    print(f"figures written to {out_dir}")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="The export bridge: itemized point-of-sale export plus a "
+        "hand-kept production record, joined into a censored fit."
+    )
+    parser.add_argument(
+        "--figures",
+        action="store_true",
+        help="also write the case-study PNGs (requires the plot group)",
+    )
+    args = parser.parse_args()
+
     pos, production = make_sources()
 
     print("Part 1 -- the two sources the stand already has")
@@ -209,7 +326,7 @@ def main() -> None:
         "  the loaf's 14.7? No: barely above it. Splitting the batch budget\n"
         "  by those capped numbers strands the pie at 18 units while the\n"
         "  loaf keeps 21. The censored fit treats every sellout row as\n"
-        "  'demand was at least this' and reads past the ceiling. Its 40\n"
+        "  'demand was at least this' and reads past the ceiling. Its 41\n"
         "  overshoots the true 32: bounds alone cannot pin the tail, and\n"
         "  with this margin structure erring generous beats erring capped.\n"
         "  Occasional bigger batches (the six 24-unit weeks in the record)\n"
@@ -242,6 +359,9 @@ def main() -> None:
         "  even state the question 'how often does demand exceed what I\n"
         "  prepared?'."
     )
+
+    if args.figures:
+        write_figures(frame, naive, fitted)
 
 
 if __name__ == "__main__":

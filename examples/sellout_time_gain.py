@@ -22,18 +22,26 @@ The script builds one fixed set of synthetic days and fits two models to it:
   time as an Erlang observation of the day's rate.
 
 It then turns each posterior into a newsvendor quantity and prices the
-policies against the true demand distribution. Run from the repo root:
+policies against the true demand distribution. Run from the package root:
 
-    uv run nachfrage/examples/sellout_time_gain.py
+    uv run examples/sellout_time_gain.py
+
+Pass --figures to write the case-study PNGs (posterior demand estimates
+and expected-profit bars) to docs/case-studies/images/sellout-time-gain/:
+
+    uv run --group plot examples/sellout_time_gain.py --figures
 
 Everything here is self-contained (pymc, numpy, scipy): no library imports,
 no dependency on the exposure composition, which is documented as unstable
-in examples/exposure_demo.py.
+in examples/exposure_demo.py. Matplotlib is imported only inside the
+figures mode.
 """
 
 from __future__ import annotations
 
+import argparse
 import time
+from pathlib import Path
 
 import numpy as np
 import pymc as pm
@@ -118,6 +126,106 @@ def newsvendor_quantity(mu_draws: np.ndarray, alpha_draws: np.ndarray) -> float:
     return float(np.mean(stats.nbinom.ppf(CRITICAL_RATIO, alpha_draws, p)))
 
 
+def posterior_rows(idata_a, idata_b) -> list[dict]:
+    """Summarize both posteriors into the comparison rows."""
+    rows = []
+    for label, idata in (("censored-only", idata_a), ("sellout-time", idata_b)):
+        post = idata.posterior
+        mu_draws = np.exp(post["intercept"].values.ravel())
+        alpha_draws = post["alpha"].values.ravel()
+        rows.append({
+            "label": label,
+            "mu": mu_draws.mean(),
+            "mu_sd": mu_draws.std(),
+            "alpha": alpha_draws.mean(),
+            "quantity": newsvendor_quantity(mu_draws, alpha_draws),
+        })
+    return rows
+
+
+def price_rows(rows: list[dict], oracle_quantity: float, rng: np.random.Generator):
+    """Price each policy against the true demand distribution.
+
+    Returns the oracle profit; each row gains ``profit`` and ``loss``.
+    """
+    oracle_profit = expected_profit(oracle_quantity, rng)
+    for row in rows:
+        row["profit"] = expected_profit(row["quantity"], rng)
+        row["loss"] = oracle_profit - row["profit"]
+    return oracle_profit
+
+
+def make_figures(
+    rows: list[dict],
+    idata_a,
+    idata_b,
+    oracle_profit: float,
+    out_dir: Path,
+) -> None:
+    """Write the case-study PNGs. Matplotlib is imported here only."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Figure (a): posterior demand mean under both regimes vs the true mean.
+    mu_a = np.exp(idata_a.posterior["intercept"].values.ravel())
+    mu_b = np.exp(idata_b.posterior["intercept"].values.ravel())
+    fig, ax = plt.subplots(figsize=(7.0, 4.2), layout="constrained")
+    ax.hist(
+        mu_a,
+        bins=40,
+        density=True,
+        alpha=0.55,
+        color="#c8b7a6",
+        label=f"censored-only: mean {mu_a.mean():.1f}, sd {mu_a.std():.1f}",
+    )
+    ax.hist(
+        mu_b,
+        bins=40,
+        density=True,
+        alpha=0.65,
+        color="#6d9773",
+        label=f"sellout-time: mean {mu_b.mean():.1f}, sd {mu_b.std():.1f}",
+    )
+    ax.axvline(MU_TRUE, color="black", linestyle="--", linewidth=1.2)
+    ax.text(MU_TRUE + 0.5, ax.get_ylim()[1] * 0.95, f"true mean {MU_TRUE:.0f}")
+    ax.set_xlabel("posterior demand mean over a full window")
+    ax.set_ylabel("posterior density")
+    ax.set_title("What the posterior knows about average daily demand")
+    ax.legend()
+    path_a = out_dir / "posterior-demand.png"
+    fig.savefig(path_a, dpi=150)
+    plt.close(fig)
+
+    # Figure (b): expected profit per day under the true demand distribution.
+    labels = [row["label"] for row in rows] + ["oracle"]
+    profits = [row["profit"] for row in rows] + [oracle_profit]
+    colors = ["#c8b7a6", "#6d9773", "#40513b"]
+    fig, ax = plt.subplots(figsize=(6.2, 4.2), layout="constrained")
+    bars = ax.bar(labels, profits, color=colors, width=0.6)
+    for bar, profit, row in zip(bars, profits, [*rows, {"loss": 0.0}], strict=True):
+        loss_suffix = "" if row["loss"] == 0 else f"\nloss ${row['loss']:.2f}"
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.15,
+            f"${profit:.2f}{loss_suffix}",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+    ax.set_ylabel("expected profit per day ($)")
+    ax.set_ylim(0, max(profits) * 1.18)
+    ax.set_title("Pricing the two policies against the true demand distribution")
+    path_b = out_dir / "expected-profit.png"
+    fig.savefig(path_b, dpi=150)
+    plt.close(fig)
+
+    return path_a, path_b
+
+
 def expected_profit(quantity: float, rng: np.random.Generator) -> float:
     """Profit of a fixed quantity under the true demand distribution."""
     demand = rng.negative_binomial(
@@ -126,7 +234,47 @@ def expected_profit(quantity: float, rng: np.random.Generator) -> float:
     return float(np.mean(PRICE * np.minimum(demand, quantity) - UNIT_COST * quantity))
 
 
+def run_figures() -> None:
+    """Fit both regimes silently and write the case-study PNGs."""
+    start = time.time()
+    data = simulate_days()
+    idata_a = fit_censored(data)
+    idata_b = fit_sellout_time(data)
+    rows = posterior_rows(idata_a, idata_b)
+    oracle_quantity = newsvendor_quantity(np.array([MU_TRUE]), np.array([ALPHA_TRUE]))
+    rng = np.random.default_rng(99)
+    oracle_profit = price_rows(rows, oracle_quantity, rng)
+
+    out_dir = (
+        Path(__file__).resolve().parents[1]
+        / "docs/case-studies/images/sellout-time-gain"
+    )
+    path_a, path_b = make_figures(rows, idata_a, idata_b, oracle_profit, out_dir)
+    print("Figures written (seeded, numbers match the text run):")
+    for path in (path_a, path_b):
+        print(f"  {path} ({path.stat().st_size / 1024:.0f} KB)")
+    for row in rows + [{"label": "oracle", "profit": oracle_profit, "loss": 0.0}]:
+        print(
+            f"  {row['label']:14s} profit {row['profit']:.2f}  loss {row['loss']:.2f}"
+        )
+    print(f"\n  total runtime {time.time() - start:.0f}s")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--figures",
+        action="store_true",
+        help="write the case-study PNGs instead of the text report",
+    )
+    args = parser.parse_args()
+    if args.figures:
+        run_figures()
+        return
+    _main_text()
+
+
+def _main_text() -> None:
     start = time.time()
     data = simulate_days()
     n_censored = int(data["sold_out"].sum())
@@ -147,26 +295,10 @@ def main() -> None:
     print("  fitting regime B: sellout-time informed (adds the passage times)")
     idata_b = fit_sellout_time(data)
 
-    rows = []
-    for label, idata in (("censored-only", idata_a), ("sellout-time", idata_b)):
-        post = idata.posterior
-        mu_draws = np.exp(post["intercept"].values.ravel())
-        alpha_draws = post["alpha"].values.ravel()
-        quantity = newsvendor_quantity(mu_draws, alpha_draws)
-        rows.append({
-            "label": label,
-            "mu": mu_draws.mean(),
-            "mu_sd": mu_draws.std(),
-            "alpha": alpha_draws.mean(),
-            "quantity": quantity,
-        })
-
+    rows = posterior_rows(idata_a, idata_b)
     oracle_quantity = newsvendor_quantity(np.array([MU_TRUE]), np.array([ALPHA_TRUE]))
     rng = np.random.default_rng(99)
-    oracle_profit = expected_profit(oracle_quantity, rng)
-    for row in rows:
-        row["profit"] = expected_profit(row["quantity"], rng)
-        row["loss"] = oracle_profit - row["profit"]
+    oracle_profit = price_rows(rows, oracle_quantity, rng)
 
     header = (
         f"  {'regime':14s} {'mu (sd)':16s} {'alpha':6s}"

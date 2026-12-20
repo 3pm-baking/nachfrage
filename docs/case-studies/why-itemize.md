@@ -1,74 +1,237 @@
 # Case study: why itemize? daily totals versus per-product rows
 
-An itemized point-of-sale export and a daily-total report describe the same sales at two grains: one row per item per day, or one row per day. The daily total is easier to get and easier to read, and for some questions it is all you need. For production planning it is not, and the gap is structural, not a matter of model quality: the model's decision inputs are per-product unit counts (`sold` and `prepared`, one row per product, https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/models.py), so a single daily total, whether units or dollars, cannot feed a per-product decision no matter how well you fit it. Below: what the total grain supports, what only itemized rows unlock, the mixed regime most small producers land in, and a runnable comparison (`examples/why_itemize.py`).
+## The situation
+
+You need per-product bake quantities: how many loaves, how many tarts, how many
+cookies. What the point-of-sale system hands over by default is often a daily
+total report, one row per day.
+
+An itemized export and a daily-total report describe the same sales at two
+grains: one row per item per day, or one row per day. For some questions the
+total is all you need. For the bake decision the gap is structural, not a
+matter of model quality.
+
+The model's decision inputs are per-product unit counts, `sold` and
+`prepared`, one row per product
+(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/models.py).
+A single daily total, whether units or dollars, cannot feed a per-product
+decision no matter how well you fit it. Below: what the total grain supports,
+what only itemized rows unlock, and a runnable comparison that puts numbers on
+the difference.
 
 ## What the daily total supports
 
 A daily total, in units or dollars, answers day-level questions well:
 
-- **Timing and staffing**: which days run hot, how demand moves week to week, when to add an hour or a helper.
-- **Growth and seasonality**: whether the stand is trending up, what a holiday week does to volume.
-- **Total batch sizing**: one censored model fit on daily totals (each row censored at the day's total `prepared`) answers "how many units should the whole stand make", and answers it honestly.
+- **Timing and staffing**: which days run hot, how demand moves week to week,
+  when to add an hour or a helper.
+- **Growth and seasonality**: whether the stand is trending up, what a holiday
+  week does to volume.
+- **Total batch sizing**: one censored fit on daily totals (each row censored
+  at the day's total `prepared`) answers "how many units should the whole
+  stand make", and answers it honestly.
 
-The trouble starts when a day-level answer is stretched into a product-level one.
+The trouble starts when a day-level answer is stretched into a product-level
+one.
 
-## What the total cannot support
+## Three things that fail at the total grain
 
-Three things fail at the total grain, each for a structural reason.
+**Per-product quantities do not exist there.** The newsvendor decision is made
+per product: `optimal_quantity` consumes one product's uncensored predictive
+draws against that product's price and unit cost
+(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/decision.py).
+A total-grain fit can produce an optimal total batch, but turning it into
+per-product quantities requires an allocation rule, and no allocation rule
+lives inside the model.
 
-**Per-product quantities do not exist there.** The newsvendor decision is made per product: `optimal_quantity` consumes one product's uncensored predictive draws against that product's price and unit cost (https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/decision.py). A total-grain fit can produce an optimal *total* batch, but turning it into per-product quantities requires an allocation rule, and no allocation rule lives inside the model. Every rule you could apply, equal split, last week's guess, a remembered mix, is made outside the model, and a remembered mix is itemized knowledge kept in someone's head: if you have it, you already have the itemized data.
+Every rule you could apply, equal split, last week's guess, a remembered mix,
+is made outside the model. A remembered mix is itemized knowledge kept in
+someone's head: if you have it, you already have the itemized data.
 
-**Pooling has nothing to pool.** The hierarchical term that lets a thin product borrow strength from the busy ones, `GroupContribution`, operates across group levels: per-product offsets drawn toward one shared scale (https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/terms.py). A daily total is a single group level, so the mechanism never engages. The spreadsheet-scale version of the same idea, and why it matters for a new item with a short history, is in the partial-pooling case study (diy-shrinkage.md).
+**Pooling has nothing to pool.** The hierarchical term that lets a thin
+product borrow strength from the busy ones, `GroupContribution`, operates
+across group levels: per-product offsets drawn toward one shared scale
+(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/terms.py).
+A daily total is a single group level, so the mechanism never engages. The
+spreadsheet-scale version of the same idea, and why it matters for a new item
+with a short history, is in diy-shrinkage.md.
 
-**A sellout hides inside a total.** Censoring binds per row: each row is censored at *its own* `prepared`, so a sellout row contributes P(demand >= prepared) (models.py above; the mechanics are in stockout-timing.md). At the total grain, the total only hits its bound when *every* product sells out at once. A day where the loaf sold out while the cookies had leftovers reads as a modest, uncensored day. The recorded total inherits the sum of the caps, its mean drifts down, and the bias is the one the censored-demand literature documents for naive sales counts: recorded sales are a lower bound on demand, and naive rates are biased even for rarely-stocked-out items (Anupindi, Dada and Gupta 1998, https://doi.org/10.1287/mksc.17.4.406). Aggregating before estimating discards where the constraint bit, which is why unconstraining methods in revenue management work at the item level (Kourentzes, Li and Strauss, https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf).
+**A sellout hides inside a total.** Censoring binds per row: each row is
+censored at *its own* `prepared`, so a sellout row contributes
+P(demand >= prepared) (models.py above; the mechanics are in
+stockout-timing.md). At the total grain, the total only hits its bound when
+*every* product sells out at once.
 
-A dollar total is worse still: it is a price-weighted mixture of units, so even the aggregate-units read needs deflating, and a price change or promotion reads as a demand spike.
+A day where the loaf sold out while the cookies had leftovers reads as a
+modest, uncensored day. The recorded total inherits the sum of the caps, its
+mean drifts down, and the bias is the one the censored-demand literature
+documents for naive sales counts: recorded sales are a lower bound on demand,
+and naive rates are biased even for rarely-stocked-out items (Anupindi, Dada
+and Gupta 1998, https://doi.org/10.1287/mksc.17.4.406).
 
-## The levers that unlock with per-product rows
+Aggregating before estimating discards where the constraint bit, which is why
+unconstraining methods in revenue management work at the item level
+(Kourentzes, Li and Strauss,
+https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf).
 
-With one row per product per day (`sold`, `prepared`, `product`), each of these becomes available, and none of them is available before:
+A dollar total is worse still: it is a price-weighted mixture of units, so
+even the aggregate-units read needs deflating, and a price change or
+promotion reads as a demand spike.
 
-1. `DemandModel.build` takes the frame as-is, and every row is censored at its own `prepared`, so sellouts are handled without any flag column (models.py above).
-2. `sample_product_predictive()` returns uncensored demand draws per product (models.py above), which is what the decision math consumes.
-3. `optimal_quantity` runs once per product against that product's price and unit cost, giving a quantity, a sellout probability and an expected leftover count per item (decision.py above).
-4. `GroupContribution` pools the products: a slow item's offset shrinks toward the shared level instead of riding its own noise, which is what rescues a new item's short history (terms.py above).
+## The cut: the same demand, read both ways
 
-For the reshape that gets from a raw itemized export to this frame, see farm-stand-export.md and `examples/export_bridge.py`.
+The demonstration draws one simulated history (52 days, deterministic seed)
+with three products: a strong seller chronically under-prepared, a steady
+middle product, and a new item with 14 days of history. The same demand is
+read at both grains, both grains get a fit, and both plans are scored against
+the truth the data was drawn from.
 
-## The mixed regime: itemized categories plus an "other" pool
+Both grains fit with the same model, because the censoring is per row:
 
-Most small producers do not face a binary choice. The practical middle is to itemize the products you actually make decisions about and lump the long tail, the one-off specials and near-retirement items, into an "other" row. The default term list supports a second hierarchy for exactly this: `default_terms(with_category=True)` adds a `GroupContribution` over a `category` column alongside the product one (terms.py above).
+```python
+item, totals = make_frames()  # 118 itemized rows, 52 daily-total rows
 
-What pooling does in this regime: the itemized products get their own quantities, thin items borrow strength, and the "other" pool gets a quantity of its own with censoring handled at the pool's boundary. What it does not rescue:
+model = DemandModel(terms=default_terms(with_price=False))
+model.build(item)  # every row censored at its own `prepared`
+model.fit(draws=400, tune=400, chains=2, random_seed=19, progressbar=False)
+```
 
-- **An unactionable quantity.** If nobody bakes "the pool", its optimal quantity is arithmetic without a decision behind it. A pool is only worth fitting if it is a real production unit.
-- **Censoring inside the pool.** A sold-out item buried in "other" still reads as a normal pool day: the total-grain blindness recurs at whatever grain you stop itemizing at.
-- **Incoherent decision math.** The newsvendor objective needs one price and one unit cost per unit (decision.py above). A pool of differently priced items has neither, so its quantity can be estimated but not meaningfully optimized.
+Sellout visibility is where the grains separate. **38 of 118 itemized rows
+sit at their cap.** The total hits its own bound on **2 of 52 days**. One
+real day from the frame:
 
-## The demonstration
+| Product      |  Sold | Prepared |
+|--------------|------:|---------:|
+| Seed loaf    |    26 |       26 |
+| Rustic tart  |    11 |       20 |
+| Anise cookie |     0 |       10 |
+| **Total**    | **37**|  **56**  |
 
-`examples/why_itemize.py` draws one set of demand realizations (a strong seller chronically under-prepared, a steady middle product, a new item with 14 days of history) and reads them at both grains, deterministic seed, under a minute of runtime. It shows:
+The itemized rows state the loaf's sellout directly. The total row is 19
+units short of its bound: a healthy-looking day with a sellout buried in it.
+Days like this drag the recorded total's mean down while the per-product rows
+keep the information.
 
-- sellout visibility: 38 of 118 itemized rows sit at their cap, while the total hits its own bound on only 2 of 52 days, plus a worked example day where the total looks healthy with a sellout inside it;
-- what each fit says: the itemized fit recovers per-product demand means past the loaf's cap, and the total-grain fit produces a sensible 42-unit total batch, which is then split into equal thirds because no better allocation exists without item data;
-- the scored difference: against the simulated truth, the split starves the loaf (about 20 lost sales a day) and pads the cookie (about 9 wasted units a day), while the itemized plan cuts both, 172 dollars a day of expected profit versus 105.
+## What the numbers say
 
-The exact numbers belong to the simulation, not to your stand; the structural result, that the total grain never produces per-product quantities at all, holds for any data. The plan table, per product:
+The itemized fit recovers demand past the loaf's cap. The loaf's raw sold
+mean is 23.2, pinned at its cap of 26; the censored fit reads 30.0 against a
+true mean of 34. The tart fits at 12.5 (true 14). The cookie has only 14
+rows, and the hierarchical term pulls its offset toward the shared level
+instead of riding its own noise: it fits at 5.1 against a true mean of 5.0.
 
-| Product | True mean demand | Itemized plan | Equal split of the total |
-|---|---|---|---|
-| Seed loaf | 34 | 36 | 14 |
-| Rustic tart | 14 | 14 | 14 |
-| Anise cookie | 5 | 6 | 14 |
+With per-product draws in hand, the plan is one optimization per product:
 
-The itemized plan tracks each product's own history, capped or not; the split gives every product a third of whatever the day-wide number turned out to be.
+```python
+ppd = model.sample_product_predictive()
+plan = {}
+for i, product in enumerate(ppd.coords["product"].values):
+    result = optimal_quantity(
+        ppd.values[:, i],
+        price=prices[product],
+        unit_cost=costs[product],
+        n_observations=n_days[product],
+    )
+    plan[product] = int(result.best_q)
+```
 
-## Caveats
+The total-grain fit does its own job fine: an optimal batch of 42 units for
+the whole day. Then the allocation happens outside the model, equal thirds
+because no better rule exists without item data:
 
-- The equal split is the least favorable honest allocation. A producer working from a remembered mix does better than equal thirds, but that mix is itemized knowledge kept outside the system, which is the point the comparison makes rather than hides.
-- Pooling helps thin items but does not replace data: below a few observations per product the optimizer flags the result as prior-dominated and it should be sanity-checked against raw sales (decision.py above, where the threshold and a real oversized-order story are recorded).
-- The claim that a typical export records what sold and not what was prepared is the framing premise of this case study family, and it is stated from practice rather than cited: check your own export before relying on it. If your system does record production quantities, you skip the join step entirely.
-- No real sales data was used in the demonstration; all numbers are simulated.
+```python
+total_q = optimal_quantity(
+    total_ppd.values[:, 0],  # one draw set for the whole day
+    price=7.0,
+    unit_cost=2.0,
+).best_q  # 42: an honest total batch
+split_q = int(np.round(total_q / 3))  # 14 each: a rule, not a fit
+```
+
+![Plan quantities per product: true mean demand (34, 14, 5) next to the
+itemized plan (35, 14, 6) and the equal split of the total batch (14 for
+every product). The itemized bars track each product's truth; the split gives
+the loaf 14 units against a true mean of 34.](images/why-itemize/plan-quantities.png)
+
+| Product      | True mean demand | Itemized plan | Equal split of the total |
+|--------------|-----------------:|--------------:|-------------------------:|
+| Seed loaf    |               34 |            35 |                       14 |
+| Rustic tart  |               14 |            14 |                       14 |
+| Anise cookie |                5 |             6 |                       14 |
+
+![Expected daily lost sales plus waste per product under both plans, in
+units per day: under the equal split the loaf loses 20.1 units a day to
+missed sales and the cookie wastes 9.0; under the itemized plan the
+loaf's lost sales drop to 5.5 and the cookie's waste to 1.8.](images/why-itemize/daily-loss-decomposition.png)
+
+Against the simulated truth, the split starves the loaf (20.1 lost sales
+a day) and pads the cookie (9.0 wasted units a day). The itemized plan
+cuts both: the loaf's lost sales drop to 5.5 a day and the cookie's waste
+to 1.8. Expected profit: **171 dollars a day under the itemized plan
+versus 105 under the split**.
+
+One honesty note on the wobble: the two fits are MCMC, so between machines an
+itemized quantity can move by a unit and the itemized profit by a dollar. The
+gap does not move: the split always starves the product that sells out and
+pads the one that wastes, while the itemized plan prices each product against
+its own censored history. And the exact numbers belong to the simulation, not
+to your stand; the structural result, that the total grain never produces
+per-product quantities at all, holds for any data.
+
+## What to do
+
+Itemize the products you actually make decisions about, and lump the long
+tail, the one-off specials and near-retirement items, into an "other" row.
+The default term list supports this mixed regime directly:
+
+```python
+terms = default_terms(with_category=True)
+# adds a GroupContribution over a `category` column alongside the product one
+```
+
+The itemized products get their own quantities, thin items borrow strength,
+and the "other" pool gets a quantity of its own with censoring handled at the
+pool's boundary. What the pool does not rescue:
+
+- **An unactionable quantity.** If nobody bakes "the pool", its optimal
+  quantity is arithmetic without a decision behind it. A pool is only worth
+  fitting if it is a real production unit.
+- **Censoring inside the pool.** A sold-out item buried in "other" still reads
+  as a normal pool day: the total-grain blindness recurs at whatever grain
+  you stop itemizing at.
+- **Incoherent decision math.** The newsvendor objective needs one price and
+  one unit cost per unit (decision.py above). A pool of differently priced
+  items has neither, so its quantity can be estimated but not meaningfully
+  optimized.
+
+Caveats worth keeping next to the plan:
+
+- The equal split is the least favorable honest allocation. A producer
+  working from a remembered mix does better than equal thirds, but that mix
+  is itemized knowledge kept outside the system, which is the point the
+  comparison makes rather than hides.
+- Pooling helps thin items but does not replace data: below a few
+  observations per product the optimizer flags the result as prior-dominated
+  and it should be sanity-checked against raw sales (decision.py above,
+  where the threshold and a real oversized-order story are recorded).
+- The claim that a typical export records what sold and not what was
+  prepared is the framing premise of this case study family, and it is
+  stated from practice rather than cited: check your own export before
+  relying on it. If your system does record production quantities, you
+  skip the join step entirely.
+
+- No real sales data was used in the demonstration; all numbers are
+  simulated.
+
+For the reshape that gets from a raw itemized export to the modeling frame,
+see farm-stand-export.md and `examples/export_bridge.py`.
+
+Side note, provenance only: every number and both figures on this page come
+from one script, [`examples/why_itemize.py`](https://github.com/3pm-baking/nachfrage/blob/main/examples/why_itemize.py).
+Run `uv run examples/why_itemize.py`
+for the text report, or `uv run --group plot examples/why_itemize.py
+--figures` to regenerate the PNGs above. The script is the record, not the
+analysis; the page above is the analysis.
 
 ## References
 

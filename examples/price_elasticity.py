@@ -27,9 +27,17 @@ share so that caveat is visible, not hidden.
 Run:
 
     uv run nachfrage/examples/price_elasticity.py
+
+Figures mode writes the case-study PNGs under
+``docs/case-studies/images/price-elasticity/`` and exits:
+
+    uv run --group plot nachfrage/examples/price_elasticity.py --figures
 """
 
 from __future__ import annotations
+
+import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -43,6 +51,13 @@ WEEKS = 104
 BETA_TRUE = -1.2  # true elasticity of mean demand w.r.t. price
 PROMO_FACTOR = 0.70  # promo weeks: 30% off
 FESTIVAL_FACTOR = 1.30  # festival weeks: 30% up
+IMAGES_DIR = (
+    Path(__file__).resolve().parents[1]
+    / "docs"
+    / "case-studies"
+    / "images"
+    / "price-elasticity"
+)
 
 # True base demand mean at the base price, base price, unit cost.
 TRUTH: dict[str, dict[str, float]] = {
@@ -98,9 +113,17 @@ def make_frame() -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
     return pd.concat(frames, ignore_index=True), prices
 
 
-def main() -> None:
-    frame, prices = make_frame()
+def fit(frame: pd.DataFrame) -> DemandModel:
+    """Fit the censored demand model (identical seeds in both modes)."""
+    model = DemandModel(terms=default_terms())
+    model.build(frame)
+    model.fit(draws=500, tune=500, chains=2, random_seed=1, progressbar=False)
+    return model
 
+
+def report(
+    frame: pd.DataFrame, prices: dict[str, np.ndarray], model: DemandModel
+) -> None:
     print("Part 1 -- the price schedule the stand ran")
     print("=" * 74)
     print(f"  {WEEKS} market weeks, {len(frame)} rows")
@@ -118,9 +141,6 @@ def main() -> None:
 
     print("\nPart 2 -- fit and the elasticity coefficient")
     print("=" * 74)
-    model = DemandModel(terms=default_terms())
-    model.build(frame)
-    model.fit(draws=500, tune=500, chains=2, random_seed=1, progressbar=False)
     beta = model.idata.posterior["beta_log_price"].values.reshape(-1)
     lo, hi = np.percentile(beta, [3, 97])
     print(f"  true elasticity: {BETA_TRUE}")
@@ -188,6 +208,107 @@ def main() -> None:
         "  variation this thin identifies the elasticity only roughly, and\n"
         "  more varied price history would tighten it"
     )
+
+
+def figures(frame: pd.DataFrame, prices: dict[str, np.ndarray]) -> None:
+    """Write the case-study PNGs. matplotlib is imported here only."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Figure 1: the price schedule over 104 weeks, promo and festival
+    # weeks staggered across products.
+    fig, ax = plt.subplots(figsize=(9.0, 4.2))
+    weeks = np.arange(1, WEEKS + 1)
+    for product, price in prices.items():
+        ax.plot(weeks, price, label=product, linewidth=1.4)
+    ax.set_xlabel("market week")
+    ax.set_ylabel("price per unit ($)")
+    ax.set_title("The price schedule: promo weeks (30% off), festival weeks (30% up)")
+    ax.legend(loc="upper left", fontsize=9)
+    fig.tight_layout()
+    schedule_path = IMAGES_DIR / "price-schedule.png"
+    fig.savefig(schedule_path, dpi=144)
+    plt.close(fig)
+
+    # Figure 2: sold vs price per product with the fitted elasticity
+    # curve. The curve is each product's fitted mean demand at its base
+    # price, rescaled by the fitted beta_log_price across the observed
+    # price range; the band uses the 3rd and 97th percentiles of beta.
+    model = fit(frame)
+    beta = model.idata.posterior["beta_log_price"].values.reshape(-1)
+    beta_lo, beta_hi = np.percentile(beta, [3, 97])
+    base_at_own_price = {}
+    for i, (product, spec) in enumerate(TRUTH.items()):
+        at = model.predict_demand_at_price(spec["price"], random_seed=5)
+        base_at_own_price[product] = float(at.values[:, i].mean())
+
+    rng = np.random.default_rng(7)
+    fig, ax = plt.subplots(figsize=(9.0, 4.8))
+    colors = ["#1f77b4", "#d62728", "#2ca02c"]
+    for i, (product, spec) in enumerate(TRUTH.items()):
+        color = colors[i % len(colors)]
+        rows = frame[frame["product"] == product]
+        price = prices[product]
+        sold = rows["sold"].to_numpy()
+        censored = sold == rows["prepared"].to_numpy()
+        jitter = rng.uniform(-0.055, 0.055, len(rows))
+        base = base_at_own_price[product]
+        grid = np.linspace(price.min(), price.max(), 100)
+        curve_mean = base * (grid / spec["price"]) ** beta.mean()
+        curve_hi = base * (grid / spec["price"]) ** beta_lo
+        curve_low = base * (grid / spec["price"]) ** beta_hi
+        band_lo = np.minimum(curve_hi, curve_low)
+        band_hi = np.maximum(curve_hi, curve_low)
+        ax.plot(grid, curve_mean, color=color, linewidth=2)
+        ax.fill_between(grid, band_lo, band_hi, color=color, alpha=0.14, linewidth=0)
+        ax.scatter(
+            price[~censored] + jitter[~censored],
+            sold[~censored],
+            s=18,
+            color=color,
+            alpha=0.55,
+            label=product,
+        )
+        ax.scatter(
+            price[censored] + jitter[censored],
+            sold[censored],
+            s=30,
+            facecolors="none",
+            edgecolors=color,
+            linewidth=1.2,
+        )
+    ax.set_xlabel("price per unit ($)")
+    ax.set_ylabel("sold units per week")
+    ax.set_title("Demand vs price: sold weeks (dots), fitted curve with 94% band")
+    ax.legend(loc="upper left", fontsize=9)
+    fig.tight_layout()
+    demand_path = IMAGES_DIR / "demand-vs-price.png"
+    fig.savefig(demand_path, dpi=144)
+    plt.close(fig)
+
+    print(f"wrote {schedule_path}")
+    print(f"wrote {demand_path}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Price elasticity from itemized rows (see module docstring)"
+    )
+    parser.add_argument(
+        "--figures",
+        action="store_true",
+        help="write the case-study PNGs under docs/case-studies/images/ and exit",
+    )
+    args = parser.parse_args()
+    frame, prices = make_frame()
+    if args.figures:
+        figures(frame, prices)
+        return
+    report(frame, prices, fit(frame))
 
 
 if __name__ == "__main__":
