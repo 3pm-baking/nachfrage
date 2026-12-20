@@ -13,6 +13,14 @@ extra:
 
 plugins:
   - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: false
+            inherited_members: true
 
 nav:
   - Introduction: index.md
@@ -30,3 +38,4 @@ nav:
       - Sellout Time Gain: case-studies/sellout-time-gain.md
       - Why Itemize: case-studies/why-itemize.md
       - Price Elasticity: case-studies/price-elasticity.md
+  - API Reference: api.md
