@@ -105,7 +105,7 @@ loss; the rung-by-rung numbers are in the table and figure above.
 
 Calibration: Jain, Rudi and Wang (2015) report timing observations
 eliminate 76.1% of the expected-profit loss versus stockout-event-only
-learning (https://pubsonline.informs.org/doi/abs/10.1287/opre.2014.1326).
+learning ([Operations Research 2015](https://pubsonline.informs.org/doi/abs/10.1287/opre.2014.1326)).
 The example does not reproduce their study; 98.6% is one seed of a hard
 scenario, and the robust claim is the direction and rough size of the
 effect.
@@ -119,12 +119,12 @@ effect.
 - Bensoussan and Guo (2015): with lost sales unobservable and stockout
   times observable, the arrival rate is learnable from stockout times
   alone; a batch of size N selling out is literally an observation of
-  the rate (https://pubsonline.informs.org/doi/abs/10.1287/opre.2015.1376).
+  the rate ([Bensoussan and Guo 2015](https://pubsonline.informs.org/doi/abs/10.1287/opre.2015.1376)).
 - Anupindi, Dada and Gupta (1998): with stockout times and cumulative
   sales observed, the maximum-likelihood estimators are especially
   simple; with times missing, expectation-maximization treats them as
   missing data; naive sales rates are biased even for rarely-stocked-out
-  items (https://doi.org/10.1287/mksc.17.4.406).
+  items ([Marketing Science 1998](https://doi.org/10.1287/mksc.17.4.406)).
 
 ## What to do
 
@@ -160,18 +160,18 @@ collection that starts today.
 
 ## References
 
-- Jain, S., Rudi, N., Wang, T. (2015). "Demand Estimation and Ordering Under
-  Censoring: Stock-Out Timing Is (Almost) All You Need." Operations Research
-  63(1), 134-150. https://pubsonline.informs.org/doi/abs/10.1287/opre.2014.1326
-- Bensoussan, A., Guo, P. (2015). "Managing Nonperishable Inventories with
-  Learning About Demand Arrival Rate Through Stockout Times." Operations
-  Research 63(3), 602-609. https://doi.org/10.1287/opre.2015.1376
-- Anupindi, R., Dada, M., Gupta, S. (1998). "Estimation of Consumer Demand
-  with Stock-Out Based Substitution." Marketing Science 17(4), 406-423.
-  https://doi.org/10.1287/mksc.17.4.406 ; corrects an earlier attribution
+- Jain, S., Rudi, N., Wang, T. (2015). ["Demand Estimation and Ordering Under
+  Censoring: Stock-Out Timing Is (Almost) All You Need," Operations Research
+  63(1), 134-150](https://pubsonline.informs.org/doi/abs/10.1287/opre.2014.1326)
+- Bensoussan, A., Guo, P. (2015). ["Managing Nonperishable Inventories with
+  Learning About Demand Arrival Rate Through Stockout Times," Operations
+  Research 63(3), 602-609](https://doi.org/10.1287/opre.2015.1376)
+- Anupindi, R., Dada, M., Gupta, S. (1998). ["Estimation of Consumer Demand
+  with Stock-Out Based Substitution." Marketing Science 17(4), 406-423](https://doi.org/10.1287/mksc.17.4.406) ;
+  corrects an earlier attribution
   to a nonexistent "Anupindi-Bassok-Zeevi" paper, verified against the
   publication list:
-  https://web-static.stern.nyu.edu/om/faculty/anupindi/research.html
+  [Anupindi's publication list](https://web-static.stern.nyu.edu/om/faculty/anupindi/research.html)
 
 ## Provenance
 

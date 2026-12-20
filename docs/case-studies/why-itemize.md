@@ -67,12 +67,12 @@ modest, uncensored day. The recorded total inherits the sum of the caps, its
 mean drifts down, and the bias is the one the censored-demand literature
 documents for naive sales counts: recorded sales are a lower bound on demand,
 and naive rates are biased even for rarely-stocked-out items (Anupindi, Dada
-and Gupta 1998, https://doi.org/10.1287/mksc.17.4.406).
+and Gupta 1998, [Marketing Science](https://doi.org/10.1287/mksc.17.4.406)).
 
 Aggregating before estimating discards where the constraint bit, which is why
 unconstraining methods in revenue management work at the item level
 (Kourentzes, Li and Strauss,
-https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf).
+[White Rose working paper](https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf)).
 
 A dollar total is worse still: it is a price-weighted mixture of units, so
 even the aggregate-units read needs deflating, and a price change or
@@ -225,7 +225,7 @@ analysis; the page above is the analysis.
 
 ## References
 
-- Anupindi, R., Dada, M., Gupta, S. (1998). "Estimation of Consumer Demand with Stock-Out Based Substitution." *Marketing Science* 17(4), 406-423. https://doi.org/10.1287/mksc.17.4.406
-- Kourentzes, N., Li, F., Strauss, A. K. "Unconstraining Methods in Revenue Management Systems." https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf
-- Nachfrage source: models.py, terms.py and decision.py at https://github.com/3pm-baking/nachfrage/tree/main/src/nachfrage
+- Anupindi, R., Dada, M., Gupta, S. (1998). ["Estimation of Consumer Demand with Stock-Out Based Substitution." *Marketing Science* 17(4), 406-423](https://doi.org/10.1287/mksc.17.4.406)
+- Kourentzes, N., Li, F., Strauss, A. K. ["Unconstraining Methods in Revenue Management Systems."](https://eprints.whiterose.ac.uk/id/eprint/124040/2/unconstraining_methods_revenue_FINAL.pdf)
+- Nachfrage source: [models.py, terms.py and decision.py](https://github.com/3pm-baking/nachfrage/tree/main/src/nachfrage)
 - Sibling case studies: stockout-timing.md (censoring mechanics, sellout timing), diy-shrinkage.md (pooling by hand), farm-stand-export.md (getting the itemized frame out of an export), spiral-down.md (what re-forecasting from capped sales does over time).

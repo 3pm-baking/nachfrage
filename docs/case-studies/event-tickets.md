@@ -111,10 +111,10 @@ accumulating over the window rather than a lump sum.
 
 ## References
 
-- Tendo, M., Tenyigwa, R. (2026). "Forecasting Sell-outs in Advance Ticket Sales with a Bayesian Mixture Model." Loft Technologies. https://loft.ug/research-sellout-model (PDF: https://loft.ug/research/loft-sellout-model-paper.pdf)
-- Ozhegov, E. M., Ozhegova, A. (2020). "Regression tree model for prediction of demand with heterogeneity and censorship." *Journal of Forecasting* 39(3), 489-500. https://onlinelibrary.wiley.com/doi/10.1002/for.2643 (working paper: https://wp.hse.ru/data/2017/09/14/1173350151/174EC2017.pdf)
-- Guo, P., et al. (2012). "Unconstraining Methods in Revenue Management Systems." *Advances in Operations Research*. https://onlinelibrary.wiley.com/doi/10.1155/2012/270910
-- Weatherford, L. R., Pölt, S. (2002). "Better unconstraining of airline demand data in revenue management systems." *Journal of Revenue and Pricing Management* 1, 234-254. https://link.springer.com/article/10.1057/palgrave.rpm.5170027
-- Xu, J., Wang, Y., Chen, X., Wang, Y.-X. (2025). "Dynamic Pricing with Adversarially-Censored Demands." arXiv:2502.06168. https://arxiv.org/html/2502.06168v1
-- Stonemaier Games (2024). "Solving the Mystery of Forecasting and Gauging Demand." https://stonemaiergames.com/solving-the-mystery-of-forecasting-and-gauging-demand/
-- Li, Z., et al. (2019). "Passenger Demand Forecasting in Scheduled Transportation." *EJOR* (booking profile method review). https://strathprints.strath.ac.uk/70560/1/EJOR_2019_final.pdf
+- Tendo, M., Tenyigwa, R. (2026). ["Forecasting Sell-outs in Advance Ticket Sales with a Bayesian Mixture Model."](https://loft.ug/research-sellout-model) Loft Technologies ([PDF](https://loft.ug/research/loft-sellout-model-paper.pdf))
+- Ozhegov, E. M., Ozhegova, A. (2020). ["Regression tree model for prediction of demand with heterogeneity and censorship."](https://onlinelibrary.wiley.com/doi/10.1002/for.2643) *Journal of Forecasting* 39(3), 489-500 ([working paper](https://wp.hse.ru/data/2017/09/14/1173350151/174EC2017.pdf))
+- Guo, P., et al. (2012). ["Unconstraining Methods in Revenue Management Systems."](https://onlinelibrary.wiley.com/doi/10.1155/2012/270910) *Advances in Operations Research*.
+- Weatherford, L. R., Pölt, S. (2002). ["Better unconstraining of airline demand data in revenue management systems."](https://link.springer.com/article/10.1057/palgrave.rpm.5170027) *Journal of Revenue and Pricing Management* 1, 234-254.
+- Xu, J., Wang, Y., Chen, X., Wang, Y.-X. (2025). ["Dynamic Pricing with Adversarially-Censored Demands."](https://arxiv.org/html/2502.06168v1) arXiv:2502.06168.
+- Stonemaier Games (2024). ["Solving the Mystery of Forecasting and Gauging Demand."](https://stonemaiergames.com/solving-the-mystery-of-forecasting-and-gauging-demand/)
+- Li, Z., et al. (2019). ["Passenger Demand Forecasting in Scheduled Transportation."](https://strathprints.strath.ac.uk/70560/1/EJOR_2019_final.pdf) *EJOR* (booking profile method review).

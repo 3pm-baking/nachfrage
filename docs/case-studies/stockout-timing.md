@@ -101,5 +101,5 @@ resolved interaction, and both are noted honestly:
   63(1), 134-150.
 - Guo, P., et al. (2012). "Unconstraining Methods in Revenue Management
   Systems." *Journal of Revenue and Pricing Management*.
-- PyMC censored regression example:
-  https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html
+- PyMC, ["Bayesian regression with truncated or censored data"
+  (censored regression example)](https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html)

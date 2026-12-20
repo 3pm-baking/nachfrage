@@ -66,7 +66,7 @@ Because the terms are summed under a single `exp` link, `mu` becomes
 **elasticity**: the percent change in mean demand per percent change in
 price, because both variables enter on the log scale (the log-log
 reading of a regression coefficient: University of Virginia StatLab,
-https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/).
+[interpreting log transformations](https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/)).
 The example replaces the library's default `beta` prior, Normal(-0.7,
 0.5), with a directional one: `beta = -exp(eta)` with `eta ~ Normal(0.26,
 0.6)`, a negated LogNormal magnitude with median about -1.3 and 90% of
@@ -178,7 +178,7 @@ The censored likelihood handles the bound honestly: a sellout row
 contributes
 P(demand >= prepared) instead of a false exact count (PyMC censored
 regression example:
-https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html),
+[truncated/censored regression](https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html)),
 so capped rows cannot drag the elasticity toward zero by pretending the
 cap was demand.
 
@@ -188,7 +188,7 @@ product that sells out every week contributes level information but
 little price information; censoring is not always fatal for an
 estimator when stockouts are frequent relative to demand variability
 (Besbes and Muharremoglu,
-https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html).
+[Management Science 2013](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)).
 
 Recording *when* the product sold out sharpens the price coefficient
 too ([stock-out timing and censored demand](stockout-timing.md)).
@@ -222,17 +222,17 @@ candidate grid; `--figures` writes the PNGs).
 
 ## References
 
-- Ford, C. (2018), "Interpreting Log Transformations in a Linear Model,"
-  UVA Library StatLab: https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/
-- Okrent, A. M., Alston, J. M. (2012), "The Demand for Disaggregated
+- Ford, C. (2018), ["Interpreting Log Transformations in a Linear Model,"
+  UVA Library StatLab](https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/)
+- Okrent, A. M., Alston, J. M. (2012), ["The Demand for Disaggregated
   Food-Away-From-Home and Food-at-Home Products in the United States,"
-  USDA Economic Research Report ERR-139: https://ers.usda.gov/sites/default/files/_laserfiche/publications/45003/30438_err139.pdf
-- Bijmolt, H. J., van Heerde, H. J., Pieters, R. G. M. (2005), "New
+  USDA Economic Research Report ERR-139](https://ers.usda.gov/sites/default/files/_laserfiche/publications/45003/30438_err139.pdf)
+- Bijmolt, H. J., van Heerde, H. J., Pieters, R. G. M. (2005), ["New
   Empirical Generalizations on the Determinants of Price Elasticity,"
-  Journal of Marketing Research 42(2): https://journals.sagepub.com/doi/10.1509/jmkr.42.2.141.62296
-- PyMC, "Bayesian regression with truncated or censored data":
-  https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html
-- Besbes, O., Muharremoglu, A. (2013), "On Implications of Demand
-  Censoring," Management Science 59(6): https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html
-- Jain, S., Rudi, N., Wang, T. (2015), "Demand Estimation and Ordering
-  Under Censoring: Stock-Out Timing Is (Almost) All You Need," Operations Research 63(1): https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html
+  Journal of Marketing Research 42(2)](https://journals.sagepub.com/doi/10.1509/jmkr.42.2.141.62296)
+- PyMC, ["Bayesian regression with truncated or censored data"
+  (GLM-truncated-censored-regression example)](https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html)
+- Besbes, O., Muharremoglu, A. (2013), ["On Implications of Demand
+  Censoring," Management Science 59(6)](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)
+- Jain, S., Rudi, N., Wang, T. (2015), ["Demand Estimation and Ordering
+  Under Censoring: Stock-Out Timing Is (Almost) All You Need," Operations Research 63(1)](https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html)

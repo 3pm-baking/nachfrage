@@ -49,7 +49,7 @@ The linear predictor is `exp(intercept + product offset + site offset)`,
 wrapped in one shared NegativeBinomial likelihood with one shared
 overdispersion parameter for every product and site (PyMC example of the
 mechanism:
-https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html).
+[hierarchical partial pooling](https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html)).
 
 Fitting and reading out uncensored demand per product per site:
 
@@ -132,18 +132,18 @@ The record itself has to improve: prepare above demand on purpose some
 weeks ([Designing your own censored
 observations](demand-experiments.md)), or record when the product sold out,
 which recovers most of the information the bound destroys (Jain, Rudi and
-Wang, https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html).
+Wang, [Operations Research 2015](https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html)).
 
 Censoring also hurts least where stockouts are frequent relative to demand
 variability (Besbes and Muharremoglu,
-https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html).
+[Management Science 2013](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)).
 
 This is the borrowing-strength idea from disease mapping (Clayton and
-Kaldor, https://pubmed.ncbi.nlm.nih.gov/3663823), and cross-site structure
+Kaldor, [Biometrics 1987](https://pubmed.ncbi.nlm.nih.gov/3663823)), and cross-site structure
 is also what makes censored per-store estimates solvable: work on 45 retail
 stores notes that one censored observation per store is only tractable
 because of the cross-store structure
-(https://devavrat.mit.edu/publication/censored-demand-estimation-in-retail/).
+([Amjad and Shah 2017](https://devavrat.mit.edu/publication/censored-demand-estimation-in-retail/)).
 
 ## Unit counts and the production record
 
@@ -155,7 +155,7 @@ and `prepared` per row ([the input
 contract](https://github.com/3pm-baking/nachfrage)). The public datasets
 that demonstrate demand recovery are itemized per product and annotated
 for stockouts, not dollar totals (FreshRetailNet-50K, corporate preprint,
-not peer reviewed, https://arxiv.org/abs/2505.16319); the transform into
+not peer reviewed, [arXiv:2505.16319](https://arxiv.org/abs/2505.16319)); the transform into
 this frame is [the farm stand export bridge](farm-stand-export.md).
 
 Sites differ in systems, footfall and chaos, but the `prepared` column is
@@ -163,9 +163,9 @@ the same discipline everywhere: one recorded number per product per day,
 what was made. Without it a sellout is invisible and the sales count is
 silently taken as demand; naive sales rates are biased even for items
 that rarely sell out (Anupindi, Dada and Gupta,
-https://doi.org/10.1287/mksc.17.4.406), and accounting for availability
+[Marketing Science 1998](https://doi.org/10.1287/mksc.17.4.406)), and accounting for availability
 significantly changes estimates in field data (Conlon and Mortimer,
-https://doi.org/10.1257/mic.5.4.1). A day with sales but no recorded
+[AEJ: Microeconomics 2013](https://doi.org/10.1257/mic.5.4.1)). A day with sales but no recorded
 batch is unknown, not zero, and must be dropped rather than given a
 fabricated bound ([the farm stand export bridge](farm-stand-export.md)).
 
@@ -189,8 +189,8 @@ examples/multi_site_pooling.py --figures` regenerates the two PNGs above.
 
 ## References
 
-- Clayton, Kaldor (1987), Biometrics 43(3), empirical Bayes for disease mapping: https://pubmed.ncbi.nlm.nih.gov/3663823
-- Jain, Rudi, Wang (2015), Operations Research 63(1): https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html
-- Anupindi, Dada, Gupta (1998), Marketing Science 17(4): https://doi.org/10.1287/mksc.17.4.406
-- Conlon, Mortimer (2013), AEJ: Microeconomics 5(4): https://doi.org/10.1257/mic.5.4.1
-- Besbes, Muharremoglu (2013), Management Science 59(6): https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html
+- Clayton, Kaldor (1987), [empirical Bayes for disease mapping, Biometrics 43(3)](https://pubmed.ncbi.nlm.nih.gov/3663823)
+- Jain, Rudi, Wang (2015), [Operations Research 63(1)](https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html)
+- Anupindi, Dada, Gupta (1998), [Marketing Science 17(4)](https://doi.org/10.1287/mksc.17.4.406)
+- Conlon, Mortimer (2013), [AEJ: Microeconomics 5(4)](https://doi.org/10.1257/mic.5.4.1)
+- Besbes, Muharremoglu (2013), [Management Science 59(6)](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)

@@ -110,11 +110,11 @@ standard PyMC case study [7], and a PyMC-Marketing issue tracks latent demand es
 
 ## References
 
-- [1] Clayton, D., Kaldor, J. (1987). "Empirical Bayes Estimates of Age-Standardized Relative Risks for Use in Disease Mapping." *Biometrics* 43(3), 671-681. https://pubmed.ncbi.nlm.nih.gov/3663823
-- [2] The Poisson-Gamma empirical Bayes estimator `(O+v)/(E+u)` in R's DCluster, with dispersion-based estimation of the prior parameters: https://search.r-project.org/CRAN/refmans/DCluster/html/empbaysmooth.html
-- [3] He, J. (2023). "How Instacart Modernized the Prediction of Real Time Availability for Hundreds of Millions of Items While Saving Costs." https://tech.instacart.com/how-instacart-modernized-the-prediction-of-real-time-availability-for-hundreds-of-millions-of-items-59b2a82c89fe
-- [4] "Conditional Autoregressive (CAR) Models for Spatial Data", PyMC example gallery: https://www.pymc.io/projects/examples/en/latest/spatial/conditional_autoregressive_priors.html
-- [5] Orduz, J. "Bayesian Censoring Data Modeling: A Primer." https://juanitorduz.github.io/censoring/
-- [6] Orduz, J. "Demand Forecasting with Censored Likelihoods." https://juanitorduz.github.io/demand/
-- [7] "Hierarchical Partial Pooling for Repeated Binary Trials", PyMC case study: https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html
-- [8] pymc-labs/pymc-marketing issue #1644, "Add latent demand estimation functionality": https://github.com/pymc-labs/pymc-marketing/issues/1644
+- [1] Clayton, D., Kaldor, J. (1987). ["Empirical Bayes Estimates of Age-Standardized Relative Risks for Use in Disease Mapping."](https://pubmed.ncbi.nlm.nih.gov/3663823) *Biometrics* 43(3), 671-681.
+- [2] The Poisson-Gamma empirical Bayes estimator `(O+v)/(E+u)` in R's DCluster, with dispersion-based estimation of the prior parameters: [DCluster, `empbaysmooth`](https://search.r-project.org/CRAN/refmans/DCluster/html/empbaysmooth.html)
+- [3] He, J. (2023). ["How Instacart Modernized the Prediction of Real Time Availability for Hundreds of Millions of Items While Saving Costs."](https://tech.instacart.com/how-instacart-modernized-the-prediction-of-real-time-availability-for-hundreds-of-millions-of-items-59b2a82c89fe)
+- [4] PyMC example gallery: ["Conditional Autoregressive (CAR) Models for Spatial Data"](https://www.pymc.io/projects/examples/en/latest/spatial/conditional_autoregressive_priors.html)
+- [5] Orduz, J. ["Bayesian Censoring Data Modeling: A Primer."](https://juanitorduz.github.io/censoring/)
+- [6] Orduz, J. ["Demand Forecasting with Censored Likelihoods."](https://juanitorduz.github.io/demand/)
+- [7] PyMC case study: ["Hierarchical Partial Pooling for Repeated Binary Trials"](https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html)
+- [8] pymc-labs/pymc-marketing issue #1644, ["Add latent demand estimation functionality"](https://github.com/pymc-labs/pymc-marketing/issues/1644)

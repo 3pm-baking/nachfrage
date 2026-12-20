@@ -16,14 +16,14 @@ right, missing exactly one thing: it counts what sold, never what was
 prepared. A sellout day reads "16" whether demand was 16 or 40, so the
 recorded quantity is a lower bound on demand, not a measurement of it.
 Sales are a censored version of demand (FreshRetailNet, corporate
-preprint, not peer reviewed: https://arxiv.org/abs/2505.16319).
+preprint, not peer reviewed: [arXiv:2505.16319](https://arxiv.org/abs/2505.16319)).
 
 The bias is documented: naive sales rates are biased demand estimates even
 for items that rarely sell out (Anupindi, Dada and Gupta,
-https://doi.org/10.1287/mksc.17.4.406), and accounting for availability
+[Marketing Science 1998](https://doi.org/10.1287/mksc.17.4.406)), and accounting for availability
 rather than treating recorded sales as demand significantly changes
 estimates in field data (Conlon and Mortimer,
-https://doi.org/10.1257/mic.5.4.1).
+[AEJ: Microeconomics 2013](https://doi.org/10.1257/mic.5.4.1)).
 
 And the export cannot even state the question "how often does demand
 exceed what I prepared?": the batch size is the one column it does not
@@ -86,7 +86,7 @@ That frame, with `sold`, `prepared` and `product` columns, is exactly what
 NegativeBinomial: a row where `sold == prepared` contributes
 P(demand >= prepared) instead of a false exact count, so sellout days push
 the fit upward instead of anchoring it at the batch size (PyMC example:
-https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html).
+[GLM truncated/censored regression](https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html)).
 
 ```python
 model = DemandModel(terms=default_terms(with_price=False))
@@ -143,7 +143,7 @@ pin the tail.
 
 Censoring is not always costly: Besbes and Muharremoglu show it can be
 asymptotically harmless when stockouts are frequent relative to demand
-variability (https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html).
+variability ([Management Science 2013](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)).
 
 Two upgrades tighten the tail: occasional deliberate over-preparation,
 which gives the model uncensored high-bound days
@@ -151,7 +151,7 @@ which gives the model uncensored high-bound days
 recording *when* the product sold out
 ([Stock-out timing and censored demand](stockout-timing.md)).
 Jain, Rudi and Wang quantify the ordering gain once stockout timing is
-added (https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html).
+added ([Operations Research 2015](https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html)).
 
 ## Caveats
 
@@ -170,7 +170,7 @@ simulated on a fixed seed.
 
 ## References
 
-- Jain, Rudi, Wang (2015), "Demand Estimation and Ordering Under Censoring," Operations Research 63(1): https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html
-- Anupindi, Dada, Gupta (1998), "Estimation of Consumer Demand with Stock-Out Based Substitution," Marketing Science 17(4): https://doi.org/10.1287/mksc.17.4.406
-- Conlon, Mortimer (2013), "Demand Estimation Under Incomplete Product Availability," AEJ: Microeconomics 5(4): https://doi.org/10.1257/mic.5.4.1
-- Besbes, Muharremoglu (2013), "On Implications of Demand Censoring," Management Science 59(6): https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html
+- Jain, Rudi, Wang (2015), ["Demand Estimation and Ordering Under Censoring," Operations Research 63(1)](https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html)
+- Anupindi, Dada, Gupta (1998), ["Estimation of Consumer Demand with Stock-Out Based Substitution," Marketing Science 17(4)](https://doi.org/10.1287/mksc.17.4.406)
+- Conlon, Mortimer (2013), ["Demand Estimation Under Incomplete Product Availability," AEJ: Microeconomics 5(4)](https://doi.org/10.1257/mic.5.4.1)
+- Besbes, Muharremoglu (2013), ["On Implications of Demand Censoring," Management Science 59(6)](https://ideas.repec.org/a/inm/ormnsc/v59y2013i6p1407-1424.html)
