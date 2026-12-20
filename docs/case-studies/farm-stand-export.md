@@ -108,12 +108,6 @@ The example simulates 72 market weeks for three products (seed 7), so the
 truth is on the table for checking. The pie is the stuck pattern: the
 stand brings 16 almost every week, with six one-off 24-unit weeks.
 
-| product        | export avg sold | ratio plan | censored fit | true mean |
-|----------------|-----------------|------------|--------------|-----------|
-| Rye loaf       | 14.7            | 21         | 19           | 18        |
-| Apple hand pie | 16.2            | 18         | 41           | 32        |
-| Pretzel (bag)  | 8.0             | 11         | 10           | 9         |
-
 ![Sold counts against the prepared cap over 72 market weeks for the stuck product. Crimson crosses mark the weeks where sold hit the cap; each of those rows enters the fit as a bound, not a count.](images/farm-stand-export/pie-weeks.png)
 
 The figure above is the whole problem in one panel: the sold dots flatten
@@ -166,14 +160,12 @@ added (https://ideas.repec.org/a/inm/oropre/v63y2015i1p134-150.html).
   bound.
 - Join on stable item names: a renamed item looks like a discontinued
   product plus a new one, and both halves lose their history.
-- Day-grain dollar totals cannot substitute for the itemized export: the
-  model frame needs unit counts per product.
 
 ## Provenance
 
-All numbers, the table, and both figures come from
+All numbers and both figures come from
 [`examples/export_bridge.py`](../examples/export_bridge.py): run it for
-the printed table, run it with `--figures` for the PNGs. The data is
+the printed report, run it with `--figures` for the PNGs. The data is
 simulated on a fixed seed.
 
 ## References

@@ -145,39 +145,29 @@ stores notes that one censored observation per store is only tractable
 because of the cross-store structure
 (https://devavrat.mit.edu/publication/censored-demand-estimation-in-retail/).
 
-## Dollar totals or unit counts
+## Unit counts and the production record
 
 Whatever records the sales, the granularity decision is the same. Day-grain
 dollar totals are enough for timing and growth reads (our assessment, not a
-sourced claim).
-
-They cannot feed per-product production planning: the censored count model
-needs unit counts per product plus the batch, `sold` and `prepared` per row
-([the input contract](https://github.com/3pm-baking/nachfrage)).
-
-So plan from the itemized record; the public datasets that demonstrate
-demand recovery are itemized per product and annotated for stockouts, not
-dollar totals (FreshRetailNet-50K, corporate preprint, not peer reviewed,
-https://arxiv.org/abs/2505.16319).
-
-The transform from an itemized export plus a hand-kept production record
-into this frame is [the farm stand export bridge](farm-stand-export.md).
-
-## The one constant across sites: the production record
+sourced claim), but they cannot feed per-product production planning: the
+censored count model needs unit counts per product plus the batch, `sold`
+and `prepared` per row ([the input
+contract](https://github.com/3pm-baking/nachfrage)). The public datasets
+that demonstrate demand recovery are itemized per product and annotated
+for stockouts, not dollar totals (FreshRetailNet-50K, corporate preprint,
+not peer reviewed, https://arxiv.org/abs/2505.16319); the transform into
+this frame is [the farm stand export bridge](farm-stand-export.md).
 
 Sites differ in systems, footfall and chaos, but the `prepared` column is
 the same discipline everywhere: one recorded number per product per day,
-what was made.
-
-Without it a sellout is invisible and the sales count is silently taken as
-demand; naive sales rates are biased even for items that rarely sell out
-(Anupindi, Dada and Gupta, https://doi.org/10.1287/mksc.17.4.406), and
-accounting for availability significantly changes estimates in field data
-(Conlon and Mortimer, https://doi.org/10.1257/mic.5.4.1).
-
-A day with sales but no recorded batch is unknown, not zero, and must be
-dropped rather than given a fabricated bound
-([the farm stand export bridge](farm-stand-export.md)).
+what was made. Without it a sellout is invisible and the sales count is
+silently taken as demand; naive sales rates are biased even for items
+that rarely sell out (Anupindi, Dada and Gupta,
+https://doi.org/10.1287/mksc.17.4.406), and accounting for availability
+significantly changes estimates in field data (Conlon and Mortimer,
+https://doi.org/10.1257/mic.5.4.1). A day with sales but no recorded
+batch is unknown, not zero, and must be dropped rather than given a
+fabricated bound ([the farm stand export bridge](farm-stand-export.md)).
 
 ## Caveats
 

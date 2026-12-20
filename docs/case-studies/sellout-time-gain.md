@@ -74,7 +74,7 @@ p = alpha_draws / (alpha_draws + mu_draws)
 quantity = np.mean(stats.nbinom.ppf(CRITICAL_RATIO, alpha_draws, p))
 ```
 
-![Posterior density of the demand mean: the censored-only posterior is wide, centered near 38 with a long right tail, while the sellout-time posterior is tight at the true mean 30](images/sellout-time-gain/posterior-demand.png)
+![Posterior density of the demand mean: the naive Normal fit sits far from the truth at 16.9, the censored-only posterior is wide, centered near 38 with a long right tail, while the sellout-time posterior is tight at the true mean 30](images/sellout-time-gain/posterior-demand.png)
 
 With 84% of days reduced to a single bound, censored-only is not just
 biased, it is nearly uninformative here: the posterior settles on mean
@@ -95,11 +95,13 @@ standard deviation 1.7, quantity 35.2 against an oracle quantity of
 | Sellout-time | 29.6 (1.7) | 35.2 | 80.43 | 0.08 |
 | Oracle (true parameters) | 30.0 | 36.0 | 80.51 | 0.00 |
 
-![Expected profit per day under the true demand distribution: bars for censored-only at $74.84 (loss $5.67), sellout-time at $80.43 (loss $0.08), and oracle at $80.51](images/sellout-time-gain/expected-profit.png)
+![Expected profit per day under the true demand distribution: a four-bar ladder, naive at $59.94 (loss $20.58), censored-only at $74.84 (loss $5.67), sellout-time at $80.43 (loss $0.08), and oracle at $80.51](images/sellout-time-gain/expected-profit.png)
 
-Priced against the true distribution, censored-only loses $5.67 per day
-and sellout-time $0.08: on these days the timing observations eliminate
-98.6% of the expected-profit loss.
+The reference floor is the naive route, a plain fit to the sold counts
+where a sellout day reads as exact demand: it estimates a mean of 16.89
+against the true 30, orders 18.48 per day, and loses $20.58. On these
+days the timing observations eliminate 98.6% of the expected-profit
+loss; the rung-by-rung numbers are in the table and figure above.
 
 Calibration: Jain, Rudi and Wang (2015) report timing observations
 eliminate 76.1% of the expected-profit loss versus stockout-event-only
@@ -122,16 +124,13 @@ effect.
   sales observed, the maximum-likelihood estimators are especially
   simple; with times missing, expectation-maximization treats them as
   missing data; naive sales rates are biased even for rarely-stocked-out
-  items (https://doi.org/10.1287/mksc.17.4.406). Attribution correction:
-  there is no Anupindi-Bassok-Zeevi paper; verified against Anupindi's
-  publication list
-  (https://web-static.stern.nyu.edu/om/faculty/anupindi/research.html).
+  items (https://doi.org/10.1287/mksc.17.4.406).
 
 ## What to do
 
 Record sellout times as data today: hour precision is enough, noted next
-to the product tally on sellout days (guidance in the "Record the sellout
-time" item in [stockout-timing.md](stockout-timing.md)).
+to the product tally on sellout days ([recording the sellout
+time](stockout-timing.md#stock-out-timing-is-almost-all-you-need)).
 
 Do not treat a sellout-time fit inside the library as settled. The
 library censors every row at the likelihood's `prepared` upper bound
@@ -169,7 +168,9 @@ collection that starts today.
   Research 63(3), 602-609. https://doi.org/10.1287/opre.2015.1376
 - Anupindi, R., Dada, M., Gupta, S. (1998). "Estimation of Consumer Demand
   with Stock-Out Based Substitution." Marketing Science 17(4), 406-423.
-  https://doi.org/10.1287/mksc.17.4.406 ; publication-list check:
+  https://doi.org/10.1287/mksc.17.4.406 ; corrects an earlier attribution
+  to a nonexistent "Anupindi-Bassok-Zeevi" paper, verified against the
+  publication list:
   https://web-static.stern.nyu.edu/om/faculty/anupindi/research.html
 
 ## Provenance

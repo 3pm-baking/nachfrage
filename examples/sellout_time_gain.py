@@ -13,13 +13,16 @@ first-passage framing assembled from Jain, Rudi and Wang (2015) and
 Bensoussan and Guo (2015); no single paper owns it, so this example states
 it as an explicit lightweight likelihood rather than library behavior.
 
-The script builds one fixed set of synthetic days and fits two models to it:
+The script builds one fixed set of synthetic days and fits three models to
+it:
 
 - Regime A, censored-only: sold-out rows contribute only
   P(demand >= prepared), the information content of the censored-demand
   default.
 - Regime B, sellout-time informed: the same sold counts, plus the sellout
   time as an Erlang observation of the day's rate.
+- Naive reference: a plain Normal likelihood on the sold counts, sellout
+  rows read as exact demand. The reference floor for the profit ladder.
 
 It then turns each posterior into a newsvendor quantity and prices the
 policies against the true demand distribution. Run from the package root:
@@ -120,6 +123,51 @@ def fit_sellout_time(data: dict[str, np.ndarray]):
     return idata
 
 
+def fit_naive(data: dict[str, np.ndarray]):
+    """Naive reference: Normal likelihood on the sold counts as recorded.
+
+    Same priors as the informed regimes, no censoring bound, no
+    sellout-time information: a sellout row reads as exact demand. The
+    scale prior mirrors the alpha prior family; the quantity uses the
+    Normal quantile at the critical ratio, priced like the others.
+    """
+    sold = data["sold"]
+    with pm.Model() as model:
+        intercept = pm.Normal("intercept", 0.0, 1.5)
+        sigma = pm.HalfNormal("sigma", 10.0)
+        mu = pm.math.exp(intercept)
+        pm.Normal("obs", mu=mu, sigma=sigma, observed=sold)
+        idata = _sample(model, seed=5)
+    return idata
+
+
+def naive_row(idata_naive) -> dict:
+    """Summarize the naive posterior into a comparison row."""
+    post = idata_naive.posterior
+    mu_draws = np.exp(post["intercept"].values.ravel())
+    sigma_draws = post["sigma"].values.ravel()
+    quantity = float(np.mean(stats.norm.ppf(CRITICAL_RATIO, mu_draws, sigma_draws)))
+    return {
+        "label": "naive",
+        "mu": mu_draws.mean(),
+        "mu_sd": mu_draws.std(),
+        "sigma": sigma_draws.mean(),
+        "quantity": quantity,
+    }
+
+
+def price_naive(row: dict, oracle_profit: float) -> dict:
+    """Price the naive policy against the true demand distribution.
+
+    Priced on its own seeded stream so the shared stream in
+    ``price_rows`` keeps the existing censored-only, sellout-time, and
+    oracle numbers unchanged.
+    """
+    row["profit"] = expected_profit(row["quantity"], np.random.default_rng(99))
+    row["loss"] = oracle_profit - row["profit"]
+    return row
+
+
 def newsvendor_quantity(mu_draws: np.ndarray, alpha_draws: np.ndarray) -> float:
     """Mean over posterior draws of the NB quantile at the critical ratio."""
     p = alpha_draws / (alpha_draws + mu_draws)
@@ -159,6 +207,8 @@ def make_figures(
     rows: list[dict],
     idata_a,
     idata_b,
+    idata_naive,
+    naive: dict,
     oracle_profit: float,
     out_dir: Path,
 ) -> None:
@@ -170,24 +220,33 @@ def make_figures(
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Figure (a): posterior demand mean under both regimes vs the true mean.
+    # Figure (a): posterior demand mean under both regimes plus the naive
+    # reference, against the true mean.
     mu_a = np.exp(idata_a.posterior["intercept"].values.ravel())
     mu_b = np.exp(idata_b.posterior["intercept"].values.ravel())
+    mu_n = np.exp(idata_naive.posterior["intercept"].values.ravel())
     fig, ax = plt.subplots(figsize=(7.0, 4.2), layout="constrained")
-    ax.hist(
+
+    def kde_fill(samples, color, label):
+        """Draw a smooth kernel-density curve instead of a histogram."""
+        grid = np.linspace(samples.min() - 1.0, samples.max() + 1.0, 300)
+        density = stats.gaussian_kde(samples)(grid)
+        ax.fill_between(grid, density, color=color, alpha=0.25)
+        ax.plot(grid, density, color=color, linewidth=1.8, label=label)
+
+    kde_fill(
+        mu_n,
+        "#5d7fa3",
+        label=f"naive: mean {mu_n.mean():.1f}, sd {mu_n.std():.1f}",
+    )
+    kde_fill(
         mu_a,
-        bins=40,
-        density=True,
-        alpha=0.55,
-        color="#c8b7a6",
+        "#c8b7a6",
         label=f"censored-only: mean {mu_a.mean():.1f}, sd {mu_a.std():.1f}",
     )
-    ax.hist(
+    kde_fill(
         mu_b,
-        bins=40,
-        density=True,
-        alpha=0.65,
-        color="#6d9773",
+        "#6d9773",
         label=f"sellout-time: mean {mu_b.mean():.1f}, sd {mu_b.std():.1f}",
     )
     ax.axvline(MU_TRUE, color="black", linestyle="--", linewidth=1.2)
@@ -200,13 +259,16 @@ def make_figures(
     fig.savefig(path_a, dpi=150)
     plt.close(fig)
 
-    # Figure (b): expected profit per day under the true demand distribution.
-    labels = [row["label"] for row in rows] + ["oracle"]
-    profits = [row["profit"] for row in rows] + [oracle_profit]
-    colors = ["#c8b7a6", "#6d9773", "#40513b"]
-    fig, ax = plt.subplots(figsize=(6.2, 4.2), layout="constrained")
+    # Figure (b): expected profit per day under the true demand
+    # distribution, as a four-bar ladder from the naive floor to the oracle.
+    labels = ["naive", *[row["label"] for row in rows], "oracle"]
+    profits = [naive["profit"], *[row["profit"] for row in rows], oracle_profit]
+    colors = ["#5d7fa3", "#c8b7a6", "#6d9773", "#40513b"]
+    fig, ax = plt.subplots(figsize=(6.8, 4.2), layout="constrained")
     bars = ax.bar(labels, profits, color=colors, width=0.6)
-    for bar, profit, row in zip(bars, profits, [*rows, {"loss": 0.0}], strict=True):
+    for bar, profit, row in zip(
+        bars, profits, [naive, *rows, {"loss": 0.0}], strict=True
+    ):
         loss_suffix = "" if row["loss"] == 0 else f"\nloss ${row['loss']:.2f}"
         ax.text(
             bar.get_x() + bar.get_width() / 2,
@@ -218,7 +280,7 @@ def make_figures(
         )
     ax.set_ylabel("expected profit per day ($)")
     ax.set_ylim(0, max(profits) * 1.18)
-    ax.set_title("Pricing the two policies against the true demand distribution")
+    ax.set_title("Pricing the policy ladder against the true demand distribution")
     path_b = out_dir / "expected-profit.png"
     fig.savefig(path_b, dpi=150)
     plt.close(fig)
@@ -240,16 +302,20 @@ def run_figures() -> None:
     data = simulate_days()
     idata_a = fit_censored(data)
     idata_b = fit_sellout_time(data)
+    idata_naive = fit_naive(data)
     rows = posterior_rows(idata_a, idata_b)
     oracle_quantity = newsvendor_quantity(np.array([MU_TRUE]), np.array([ALPHA_TRUE]))
     rng = np.random.default_rng(99)
     oracle_profit = price_rows(rows, oracle_quantity, rng)
+    naive = price_naive(naive_row(idata_naive), oracle_profit)
 
     out_dir = (
         Path(__file__).resolve().parents[1]
         / "docs/case-studies/images/sellout-time-gain"
     )
-    path_a, path_b = make_figures(rows, idata_a, idata_b, oracle_profit, out_dir)
+    path_a, path_b = make_figures(
+        rows, idata_a, idata_b, idata_naive, naive, oracle_profit, out_dir
+    )
     print("Figures written (seeded, numbers match the text run):")
     for path in (path_a, path_b):
         print(f"  {path} ({path.stat().st_size / 1024:.0f} KB)")
@@ -257,6 +323,11 @@ def run_figures() -> None:
         print(
             f"  {row['label']:14s} profit {row['profit']:.2f}  loss {row['loss']:.2f}"
         )
+    print(
+        f"  {'naive':14s} profit {naive['profit']:.2f}  loss {naive['loss']:.2f}"
+        f"  (mu {naive['mu']:.2f}, sd {naive['mu_sd']:.2f},"
+        f" quantity {naive['quantity']:.2f})"
+    )
     print(f"\n  total runtime {time.time() - start:.0f}s")
 
 
@@ -328,6 +399,16 @@ def _main_text() -> None:
         )
     else:
         print("\n  regimes too close to separate a gain on this seed.")
+
+    idata_naive = fit_naive(data)
+    naive = price_naive(naive_row(idata_naive), oracle_profit)
+    print("\n  naive reference route: plain Normal likelihood on the sold counts")
+    print("  (no censoring bound, sellout rows read as exact demand)")
+    print(
+        f"    mu {naive['mu']:6.2f} ({naive['mu_sd']:4.2f})"
+        f"   sigma {naive['sigma']:5.2f} {naive['quantity']:9.2f}"
+        f" {naive['profit']:8.2f} {naive['loss']:7.2f}"
+    )
 
     print(f"\n  total runtime {time.time() - start:.0f}s")
 

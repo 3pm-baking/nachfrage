@@ -8,6 +8,16 @@ per-unit price the customer actually paid. This page walks the one-column
 change that turns the censored demand model from
 [the farm stand export bridge](farm-stand-export.md) into a pricing model.
 
+An elasticity is a demand-side price sensitivity in one number: a
+coefficient of -1.2 says a 10% price increase cuts mean demand by about
+12%. Around -1, revenue is nearly indifferent to the price; more
+negative than that, cutting price buys volume faster than it loses
+dollars; closer to zero, customers barely respond. The fit on this page
+lands at -1.08 with interval [-1.33, -0.85]: just past unit elastic, so
+pricing reads as revenue-neutral but not profit-neutral, because a
+higher price keeps its margin. That difference is what the pricing
+section below prices out.
+
 ## The data cut
 
 Two things have to be true of the record:
@@ -57,9 +67,16 @@ Because the terms are summed under a single `exp` link, `mu` becomes
 price, because both variables enter on the log scale (the log-log
 reading of a regression coefficient: University of Virginia StatLab,
 https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/).
-A coefficient of -1.2 means a 10% price change moves mean demand by
-about 11%, in either direction; the default prior on `beta` is
-Normal(-0.7, 0.5), deliberately wide.
+The example replaces the library's default `beta` prior, Normal(-0.7,
+0.5), with a directional one: `beta = -exp(eta)` with `eta ~ Normal(0.26,
+0.6)`, a negated LogNormal magnitude with median about -1.3 and 90% of
+its mass between about -3.5 and -0.5. A positive elasticity is not a
+live hypothesis for demand, so the prior spends no mass on it instead of
+betting against it. The magnitude spread follows published estimates:
+white bread -1.54 and cakes/cookies -1.20 in USDA ERS ERR-139 (Okrent
+and Alston, 2012), and a brand-level meta-analysis of 1,851 price
+elasticities with mean -2.62, median -2.22, and 81% inside (-4, 0)
+(Bijmolt, van Heerde and Pieters, 2005).
 
 ## What the numbers say
 
@@ -72,28 +89,34 @@ model.fit(draws=500, tune=500, chains=2, random_seed=1)
 beta = model.idata.posterior["beta_log_price"].values.reshape(-1)
 ```
 
-- Fitted `beta_log_price`: mean -1.12, 94% interval [-1.52, -0.83],
+- Fitted `beta_log_price`: mean -1.08, 94% interval [-1.33, -0.85],
   covering the true -1.2. Read as a percent change: the fit says a 10%
   price increase cuts mean demand by about 10%; the truth says 11%.
 - Censored share: rye loaf 1%, berry jam 9%, hand pie 17%. The price
   signal lives mostly on the uncensored weeks, which is the next
   section's subject.
 
-![Scatter plot of weekly sold units versus price for three products with
-a fitted elasticity curve and 94% band per product: sold counts fall as
-price rises, with open markers on sellout-capped weeks.](images/price-elasticity/demand-vs-price.png)
+![Two panels. Left: scatter plot of weekly sold units versus price for
+three products with a fitted elasticity curve and 94% band per product;
+sold counts fall as price rises, with open markers on sellout-capped
+weeks. Right: the elasticity prior as a wide gray density and the
+posterior as a much tighter blue density, with a dashed line at the
+true -1.2.](images/price-elasticity/demand-vs-price.png)
 
 The curve is the fitted model read at each product's usual price,
-rescaled by the fitted elasticity across the observed price range.
-Counterfactual demand at a candidate price is one call, the same fit
-read at two prices:
+rescaled by the fitted elasticity across the observed price range. The
+right panel shows where that elasticity came from: the prior the fit
+started from against the posterior it landed on, with the data pulling
+the coefficient onto the true -1.2 and making it far tighter than the
+prior. Counterfactual demand at a candidate price is one call, the same
+fit read at two prices:
 
 ```python
 at_base = model.predict_demand_at_price(6.0, random_seed=5)
 at_promo = model.predict_demand_at_price(6.0 * 0.70, random_seed=5)
 ```
 
-At the $4.20 promo price the fit raises mean demand 42% to 53% per
+At the $4.20 promo price the fit raises mean demand 46% to 50% per
 product; the true elasticity says 53%. The direction and rough size come
 through; the exact number needs more price history than two years of
 promos.
@@ -106,14 +129,44 @@ at a price. For the rye loaf, unit cost $2.00, 104 weeks of history:
 r = optimal_quantity(
     at_promo.values[:, 0], price=4.20, unit_cost=2.00, n_observations=104
 )
-# r.best_q == 22, r.profit == 35, r.sellout_prob == 0.51
+# r.best_q == 22, r.profit == 35, r.sellout_prob == 0.50
 ```
 
-At the usual $6.00 the model says bake 18 for about $48 expected weekly
-profit (34% sellout probability); at the $4.20 promo price it says bake
-22 for about $35 (51%). Both rows are one demand model read at two
+At the usual $6.00 the model says bake 18 for about $46 expected weekly
+profit (35% sellout probability); at the $4.20 promo price it says bake
+22 for about $35 (50%). Both rows are one demand model read at two
 prices: a statement with posterior spread, not a story about one good
 weekend.
+
+## Pricing off the posterior
+
+Price is the one lever a stand can actually pull, and the posterior can
+price it. Instead of reading the fit at two prices, `--pricing` carries
+every posterior draw through the same newsvendor step, one demand
+distribution per draw and candidate price, so each setting of the lever
+gets a profit value with the posterior's spread on it. For the rye
+loaf, across the observed range $4.20 to $7.80:
+
+![Posterior mean expected weekly profit versus price for the rye loaf
+with a 94% band: profit rises from about $36 at the promo price to $54
+at the top grid price, annotated as at least this high because the
+grid ends there.](images/price-elasticity/profit-vs-price.png)
+
+The top of the curve has to be read honestly. The single best grid
+price is $7.80 and 49% of posterior draws peak there, but $7.80 is also
+the last price the stand ever charged, so the honest read is "at least
+this high"; 90% of draws peak in $7.20-$7.80. The point estimate, the
+posterior mode, and the true elasticity all say $7.80, which says the
+fit found the top of this curve, not that the curve can see past it.
+
+The shape constrains the decision. Mean profit stays within 5% of the
+peak only across $7.20-$7.80, a few price steps, so there is little
+room to misread where the top sits. And pulling the lever down to the
+promo price gives up about a third of peak profit, $35.7 [31.0, 40.8]
+against $54.4 [47.9, 61.6] per week, with the two 94% bands clear of
+each other. Every number here still leans on price having moved for
+reasons other than demand, the confounding flag raised in the "What to
+do" section below.
 
 ## The censoring caveat, stated plainly
 
@@ -161,15 +214,22 @@ the point. Two cautions before acting on any fitted number:
 
 ## Provenance
 
-Every number and both figures on this page come from one runnable
+Every number and all three figures on this page come from one runnable
 example, a side note to the story above:
 [`examples/price_elasticity.py`](https://github.com/3pm-baking/nachfrage/blob/main/examples/price_elasticity.py)
-(text report by default; `--figures` writes the PNGs).
+(text report by default; `--pricing` prices the posterior over a
+candidate grid; `--figures` writes the PNGs).
 
 ## References
 
 - Ford, C. (2018), "Interpreting Log Transformations in a Linear Model,"
   UVA Library StatLab: https://data.library.virginia.edu/interpreting-log-transformations-in-a-linear-model/
+- Okrent, A. M., Alston, J. M. (2012), "The Demand for Disaggregated
+  Food-Away-From-Home and Food-at-Home Products in the United States,"
+  USDA Economic Research Report ERR-139: https://ers.usda.gov/sites/default/files/_laserfiche/publications/45003/30438_err139.pdf
+- Bijmolt, H. J., van Heerde, H. J., Pieters, R. G. M. (2005), "New
+  Empirical Generalizations on the Determinants of Price Elasticity,"
+  Journal of Marketing Research 42(2): https://journals.sagepub.com/doi/10.1509/jmkr.42.2.141.62296
 - PyMC, "Bayesian regression with truncated or censored data":
   https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/GLM-truncated-censored-regression.html
 - Besbes, O., Muharremoglu, A. (2013), "On Implications of Demand

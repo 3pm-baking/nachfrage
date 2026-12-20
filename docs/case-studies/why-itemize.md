@@ -13,7 +13,7 @@ matter of model quality.
 
 The model's decision inputs are per-product unit counts, `sold` and
 `prepared`, one row per product
-(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/models.py).
+([models.py](https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/models.py)).
 A single daily total, whether units or dollars, cannot feed a per-product
 decision no matter how well you fit it. Below: what the total grain supports,
 what only itemized rows unlock, and a runnable comparison that puts numbers on
@@ -39,7 +39,7 @@ one.
 **Per-product quantities do not exist there.** The newsvendor decision is made
 per product: `optimal_quantity` consumes one product's uncensored predictive
 draws against that product's price and unit cost
-(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/decision.py).
+([decision.py](https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/decision.py)).
 A total-grain fit can produce an optimal total batch, but turning it into
 per-product quantities requires an allocation rule, and no allocation rule
 lives inside the model.
@@ -51,7 +51,7 @@ someone's head: if you have it, you already have the itemized data.
 **Pooling has nothing to pool.** The hierarchical term that lets a thin
 product borrow strength from the busy ones, `GroupContribution`, operates
 across group levels: per-product offsets drawn toward one shared scale
-(https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/terms.py).
+([terms.py](https://github.com/3pm-baking/nachfrage/blob/main/src/nachfrage/terms.py)).
 A daily total is a single group level, so the mechanism never engages. The
 spreadsheet-scale version of the same idea, and why it matters for a new item
 with a short history, is in diy-shrinkage.md.
@@ -153,16 +153,9 @@ itemized plan (35, 14, 6) and the equal split of the total batch (14 for
 every product). The itemized bars track each product's truth; the split gives
 the loaf 14 units against a true mean of 34.](images/why-itemize/plan-quantities.png)
 
-| Product      | True mean demand | Itemized plan | Equal split of the total |
-|--------------|-----------------:|--------------:|-------------------------:|
-| Seed loaf    |               34 |            35 |                       14 |
-| Rustic tart  |               14 |            14 |                       14 |
-| Anise cookie |                5 |             6 |                       14 |
-
 ![Expected daily lost sales plus waste per product under both plans, in
-units per day: under the equal split the loaf loses 20.1 units a day to
-missed sales and the cookie wastes 9.0; under the itemized plan the
-loaf's lost sales drop to 5.5 and the cookie's waste to 1.8.](images/why-itemize/daily-loss-decomposition.png)
+units per day: the split starves the loaf and pads the cookie; the
+itemized plan cuts both.](images/why-itemize/daily-loss-decomposition.png)
 
 Against the simulated truth, the split starves the loaf (20.1 lost sales
 a day) and pads the cookie (9.0 wasted units a day). The itemized plan
@@ -207,9 +200,7 @@ pool's boundary. What the pool does not rescue:
 Caveats worth keeping next to the plan:
 
 - The equal split is the least favorable honest allocation. A producer
-  working from a remembered mix does better than equal thirds, but that mix
-  is itemized knowledge kept outside the system, which is the point the
-  comparison makes rather than hides.
+  working from a remembered mix does better than equal thirds.
 - Pooling helps thin items but does not replace data: below a few
   observations per product the optimizer flags the result as prior-dominated
   and it should be sanity-checked against raw sales (decision.py above,
@@ -219,7 +210,6 @@ Caveats worth keeping next to the plan:
   stated from practice rather than cited: check your own export before
   relying on it. If your system does record production quantities, you
   skip the join step entirely.
-
 - No real sales data was used in the demonstration; all numbers are
   simulated.
 
