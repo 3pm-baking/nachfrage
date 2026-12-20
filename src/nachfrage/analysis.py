@@ -25,7 +25,10 @@ def format_scenarios(
     q = np.percentile(ppd, [10, 25, 50, 75, 90], axis=0)
     lines = ["Scenario Table — Posterior Predictive Demand"]
     lines.append("=" * 78)
-    header = f"{'#':>3} {'Product':<52} {'Mean':>5} {'P10':>4} {'P25':>4} {'P50':>4} {'P75':>4} {'P90':>4}"
+    header = (
+        f"{'#':>3} {'Product':<52} {'Mean':>5} {'P10':>4} {'P25':>4} "
+        f"{'P50':>4} {'P75':>4} {'P90':>4}"
+    )
     lines.append(header)
     lines.append("-" * 78)
 

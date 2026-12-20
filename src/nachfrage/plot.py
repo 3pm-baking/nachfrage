@@ -109,9 +109,11 @@ def plot_calibration(
     df = df.copy()
     key_to_idx = {k: i for i, k in enumerate(product_keys)}
     df["p_pred"] = df.apply(
-        lambda r: (ppd[:, key_to_idx.get(r["product_key"], 0)] >= r["prepared"]).mean()
-        if r["product_key"] in key_to_idx
-        else np.nan,
+        lambda r: (
+            (ppd[:, key_to_idx.get(r["product_key"], 0)] >= r["prepared"]).mean()
+            if r["product_key"] in key_to_idx
+            else np.nan
+        ),
         axis=1,
     )
 
@@ -128,14 +130,16 @@ def plot_calibration(
         .reset_index()
     )
     cal["actual_lo"] = cal.apply(
-        lambda r: ((r["actual_rate"] * (1 - r["actual_rate"])) / max(r["n"], 1)) ** 0.5
-        * 1.96,
+        lambda r: (
+            ((r["actual_rate"] * (1 - r["actual_rate"])) / max(r["n"], 1)) ** 0.5 * 1.96
+        ),
         axis=1,
     )
     cal["actual_lo"] = (cal["actual_rate"] - cal["actual_lo"]).clip(0)
     cal["actual_hi"] = cal.apply(
-        lambda r: ((r["actual_rate"] * (1 - r["actual_rate"])) / max(r["n"], 1)) ** 0.5
-        * 1.96,
+        lambda r: (
+            ((r["actual_rate"] * (1 - r["actual_rate"])) / max(r["n"], 1)) ** 0.5 * 1.96
+        ),
         axis=1,
     )
     cal["actual_hi"] = (cal["actual_rate"] + cal["actual_hi"]).clip(upper=1)
@@ -313,7 +317,8 @@ def plot_optimal_grid(
     """Compare current vs optimal prep quantities as a horizontal bar chart.
 
     Args:
-        decisions: List of decision dicts with 'opt_qty', 'current_qty', 'cost', 'price'.
+        decisions: List of decision dicts with 'opt_qty', 'current_qty',
+            'cost', 'price'.
         label: Title label.
         path: Output file path (PNG).
     """

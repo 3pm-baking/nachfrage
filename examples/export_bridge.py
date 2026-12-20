@@ -68,16 +68,12 @@ COSTS = {"Rye loaf": 2.5, "Apple hand pie": 1.75, "Pretzel (bag)": 1.2}
 def make_sources() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Simulate one row per item per day of point-of-sale data plus the
     hand-kept production record the owner writes next to the till."""
-    dates = pd.date_range("2025-04-05", periods=WEEKS, freq="7D").strftime(
-        "%Y-%m-%d"
-    )
+    dates = pd.date_range("2025-04-05", periods=WEEKS, freq="7D").strftime("%Y-%m-%d")
     pos_rows, prod_rows = [], []
     for product, (mu, prepared) in TRUTH.items():
-        demand = RNG.negative_binomial(
-            ALPHA, ALPHA / (ALPHA + mu), size=WEEKS
-        )
+        demand = RNG.negative_binomial(ALPHA, ALPHA / (ALPHA + mu), size=WEEKS)
         sold = np.minimum(demand, prepared)
-        for d, s, p in zip(dates, sold, prepared):
+        for d, s, p in zip(dates, sold, prepared, strict=True):
             # The export: what the till counted. Nothing about the batch.
             pos_rows.append({"date": d, "item": product, "quantity": int(s)})
             # The notebook: one column, written by hand, what was made.
@@ -85,9 +81,7 @@ def make_sources() -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(pos_rows), pd.DataFrame(prod_rows)
 
 
-def to_model_frame(
-    pos: pd.DataFrame, production: pd.DataFrame
-) -> pd.DataFrame:
+def to_model_frame(pos: pd.DataFrame, production: pd.DataFrame) -> pd.DataFrame:
     """Reshape an itemized export plus a production record into the frame
     ``DemandModel.build`` takes: one row per item per day with ``sold``,
     ``prepared`` and ``product``.
@@ -108,7 +102,9 @@ def to_model_frame(
         index="date", columns="item", values="prepared", aggfunc="sum"
     )
     wide = (
-        sold_wide.stack().rename("sold").reset_index()
+        sold_wide.stack()
+        .rename("sold")
+        .reset_index()
         .merge(
             prepared_wide.stack().rename("prepared").reset_index(),
             on=["date", "item"],
@@ -170,8 +166,10 @@ def main() -> None:
     print("=" * 74)
     print(f"  itemized export: {len(pos)} rows, columns {list(pos.columns)}")
     print(pos.head(3).to_string(index=False))
-    print(f"  hand production record: {len(production)} rows, "
-          f"columns {list(production.columns)}")
+    print(
+        f"  hand production record: {len(production)} rows, "
+        f"columns {list(production.columns)}"
+    )
     print(production.head(3).to_string(index=False))
 
     print("\nPart 2 -- the bridge: reshape, join, censor")
@@ -192,8 +190,10 @@ def main() -> None:
     print("=" * 74)
     naive = naive_ratio_plan(frame)
     fitted, _ = fitted_plan(frame)
-    header = f"  {'product':16s} {'export avg sold':>15s} " \
-             f"{'ratio plan':>10s} {'censored fit':>12s} {'true mean':>9s}"
+    header = (
+        f"  {'product':16s} {'export avg sold':>15s} "
+        f"{'ratio plan':>10s} {'censored fit':>12s} {'true mean':>9s}"
+    )
     print(header)
     for product in TRUTH:
         observed = frame[frame["product"] == product]["sold"].mean()
@@ -231,8 +231,7 @@ def main() -> None:
             f"fit ${profit_fit:6.0f}/wk"
         )
     print(
-        f"  {'TOTAL':16s} ratio plan ${total_naive:6.0f}/wk   "
-        f"fit ${total_fit:6.0f}/wk"
+        f"  {'TOTAL':16s} ratio plan ${total_naive:6.0f}/wk   fit ${total_fit:6.0f}/wk"
     )
     print(
         "  caveat: the 'true mean' column exists only because this record is\n"
