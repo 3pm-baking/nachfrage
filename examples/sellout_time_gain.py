@@ -153,15 +153,13 @@ def main() -> None:
         mu_draws = np.exp(post["intercept"].values.ravel())
         alpha_draws = post["alpha"].values.ravel()
         quantity = newsvendor_quantity(mu_draws, alpha_draws)
-        rows.append(
-            {
-                "label": label,
-                "mu": mu_draws.mean(),
-                "mu_sd": mu_draws.std(),
-                "alpha": alpha_draws.mean(),
-                "quantity": quantity,
-            }
-        )
+        rows.append({
+            "label": label,
+            "mu": mu_draws.mean(),
+            "mu_sd": mu_draws.std(),
+            "alpha": alpha_draws.mean(),
+            "quantity": quantity,
+        })
 
     oracle_quantity = newsvendor_quantity(np.array([MU_TRUE]), np.array([ALPHA_TRUE]))
     rng = np.random.default_rng(99)

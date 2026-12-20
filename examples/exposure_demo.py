@@ -69,14 +69,12 @@ def part_a_data() -> tuple[pd.DataFrame, dict[str, float]]:
         truth[label] = rate
         for _ in range(n):
             sold = _draw(ALPHA, rate * window)
-            rows.append(
-                {
-                    "product": label,
-                    "sold": sold,
-                    "prepared": prepared,
-                    "exposure": window,
-                }
-            )
+            rows.append({
+                "product": label,
+                "sold": sold,
+                "prepared": prepared,
+                "exposure": window,
+            })
     return DataFrame(rows), truth
 
 
@@ -170,25 +168,19 @@ def part_b_data() -> tuple[pd.DataFrame, dict[str, float]]:
             if latent >= prepared:
                 # sellout: everything is gone by t = prepared/latent of the
                 # window (constant-rate clock reading)
-                rows.append(
-                    {
-                        "product": label,
-                        "sold": prepared,
-                        "prepared": prepared,
-                        "exposure": np.clip(
-                            prepared / max(latent, prepared), 0.05, 1.0
-                        ),
-                    }
-                )
+                rows.append({
+                    "product": label,
+                    "sold": prepared,
+                    "prepared": prepared,
+                    "exposure": np.clip(prepared / max(latent, prepared), 0.05, 1.0),
+                })
             else:
-                rows.append(
-                    {
-                        "product": label,
-                        "sold": latent,
-                        "prepared": prepared,
-                        "exposure": 1.0,
-                    }
-                )
+                rows.append({
+                    "product": label,
+                    "sold": latent,
+                    "prepared": prepared,
+                    "exposure": 1.0,
+                })
     df = DataFrame(rows)
     return df, truth
 

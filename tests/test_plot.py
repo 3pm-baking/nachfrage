@@ -58,24 +58,22 @@ def raw_df():
     """Mock DataFrame for calibration tests."""
     import pandas as pd
 
-    return pd.DataFrame(
-        {
-            "product_key": ["Cheese Cake (slice)", "Apple Strudel (piece)"] * 5,
-            "prepared": [12, 10, 12, 10, 12, 10, 12, 10, 12, 10],
-            "sold_out": [
-                True,
-                False,
-                False,
-                True,
-                False,
-                False,
-                True,
-                False,
-                False,
-                False,
-            ],
-        }
-    )
+    return pd.DataFrame({
+        "product_key": ["Cheese Cake (slice)", "Apple Strudel (piece)"] * 5,
+        "prepared": [12, 10, 12, 10, 12, 10, 12, 10, 12, 10],
+        "sold_out": [
+            True,
+            False,
+            False,
+            True,
+            False,
+            False,
+            True,
+            False,
+            False,
+            False,
+        ],
+    })
 
 
 class TestPlotSelloutCurves:

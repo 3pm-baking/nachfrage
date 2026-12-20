@@ -102,7 +102,8 @@ def to_model_frame(pos: pd.DataFrame, production: pd.DataFrame) -> pd.DataFrame:
         index="date", columns="item", values="prepared", aggfunc="sum"
     )
     wide = (
-        sold_wide.stack()
+        sold_wide
+        .stack()
         .rename("sold")
         .reset_index()
         .merge(
@@ -114,9 +115,10 @@ def to_model_frame(pos: pd.DataFrame, production: pd.DataFrame) -> pd.DataFrame:
     )
     # A day/item with sold data but no hand-written batch cannot be censored
     # correctly: drop it rather than guess.
-    return wide.dropna(subset=["sold", "prepared"]).astype(
-        {"sold": int, "prepared": int}
-    )
+    return wide.dropna(subset=["sold", "prepared"]).astype({
+        "sold": int,
+        "prepared": int,
+    })
 
 
 def naive_ratio_plan(frame: pd.DataFrame) -> pd.Series:

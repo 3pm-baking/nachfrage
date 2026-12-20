@@ -88,14 +88,12 @@ def make_frame() -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
         prepared = prepared_for(product, mu)
         sold = np.minimum(demand, prepared)
         frames.append(
-            pd.DataFrame(
-                {
-                    "sold": sold,
-                    "prepared": prepared,
-                    "product": product,
-                    "log_price": np.log(price),
-                }
-            )
+            pd.DataFrame({
+                "sold": sold,
+                "prepared": prepared,
+                "product": product,
+                "log_price": np.log(price),
+            })
         )
     return pd.concat(frames, ignore_index=True), prices
 

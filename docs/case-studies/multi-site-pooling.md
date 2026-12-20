@@ -20,11 +20,14 @@ grouping column (PyMC example of the mechanism:
 https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html):
 
 ```python
-model = DemandModel(terms=[
-    Intercept(prior=Prior("Normal", mu=np.log(12), sigma=0.5)),
-    GroupContribution(data_source="product", prior=...),
-    GroupContribution(data_source="site", prior=...),
-], group="product")
+model = DemandModel(
+    terms=[
+        Intercept(prior=Prior("Normal", mu=np.log(12), sigma=0.5)),
+        GroupContribution(data_source="product", prior=...),
+        GroupContribution(data_source="site", prior=...),
+    ],
+    group="product",
+)
 ```
 
 `group="product"` keeps the decision dimension on products. With two group

@@ -32,8 +32,9 @@ true_mu = np.array([12.0, 8.0, 5.0])
 alpha = 5.0
 product_names = ["Cheese Cake (slice)", "Apple Strudel (piece)", "Bienenstich (slice)"]
 
-demand = rng.negative_binomial(alpha, alpha / (alpha + true_mu),
-                               size=(n_per, n_products))
+demand = rng.negative_binomial(
+    alpha, alpha / (alpha + true_mu), size=(n_per, n_products)
+)
 prepared = np.ceil(demand * 1.2).astype(int)
 sold = demand.T.ravel()
 prepared = prepared.T.ravel()
@@ -67,7 +68,10 @@ print(ppd.coords["product"].values)
 # --- Newsvendor optimization ---
 pid = 0  # Cheese Cake
 r = optimal_quantity(
-    ppd.values[:, pid], price=5.0, unit_cost=2.0, batch_size=1,
+    ppd.values[:, pid],
+    price=5.0,
+    unit_cost=2.0,
+    batch_size=1,
 )
 print(f"Optimal prep: {r.best_q}, expected profit: ${r.profit:.2f}")
 
@@ -118,8 +122,9 @@ terms = [
     Intercept(prior=Prior("Normal", mu=np.log(15), sigma=0.3)),
     GroupContribution(
         data_source="product",
-        prior=Prior("Normal", mu=0, sigma=Prior("HalfNormal", sigma=0.3),
-                    dims="product"),
+        prior=Prior(
+            "Normal", mu=0, sigma=Prior("HalfNormal", sigma=0.3), dims="product"
+        ),
     ),
     Dot(
         var_name="log_price",
@@ -147,13 +152,13 @@ model = DemandModel(terms=terms)
 model = DemandModel(terms=default_terms())
 model.build(df)  # df has columns: sold, prepared, product
 model.fit(draws=1000, tune=1000, chains=4)
-ppd = model.sample_product_predictive()   # dims (sample, product)
-obs = model.sample_posterior_predictive() # dims (sample, obs), censoring kept
-model.to_netcdf("posterior.nc")           # saves posterior + design + terms
+ppd = model.sample_product_predictive()  # dims (sample, product)
+obs = model.sample_posterior_predictive()  # dims (sample, obs), censoring kept
+model.to_netcdf("posterior.nc")  # saves posterior + design + terms
 
 # terms are serialized into the file, so a reload needs no arguments
 loaded = DemandModel.from_netcdf("posterior.nc")
-loaded = DemandModel.from_idata(idata)     # if saved through to_netcdf
+loaded = DemandModel.from_idata(idata)  # if saved through to_netcdf
 ```
 
 `terms=` is optional on load. When omitted, the term list is rebuilt from the

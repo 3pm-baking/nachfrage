@@ -46,15 +46,25 @@ Join the two records on date and item, and every day becomes a censored
 observation, `sold` capped at `prepared`:
 
 ```python
-sold_wide = pos.pivot_table(index="date", columns="item",
-                            values="quantity", aggfunc="sum")
-prepared_wide = production.pivot_table(index="date", columns="item",
-                                       values="prepared", aggfunc="sum")
-frame = (sold_wide.stack().rename("sold").reset_index()
-         .merge(prepared_wide.stack().rename("prepared").reset_index(),
-                on=["date", "item"], how="outer")
-         .rename(columns={"item": "product"})
-         .dropna(subset=["sold", "prepared"]))  # no batch, no bound
+sold_wide = pos.pivot_table(
+    index="date", columns="item", values="quantity", aggfunc="sum"
+)
+prepared_wide = production.pivot_table(
+    index="date", columns="item", values="prepared", aggfunc="sum"
+)
+frame = (
+    sold_wide
+    .stack()
+    .rename("sold")
+    .reset_index()
+    .merge(
+        prepared_wide.stack().rename("prepared").reset_index(),
+        on=["date", "item"],
+        how="outer",
+    )
+    .rename(columns={"item": "product"})
+    .dropna(subset=["sold", "prepared"])
+)  # no batch, no bound
 ```
 
 That frame, with `sold`, `prepared` and `product` columns, is exactly what

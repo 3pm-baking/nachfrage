@@ -31,13 +31,11 @@ def _make_data(rng, *, with_price: bool, n_per: int = 6) -> pd.DataFrame:
     censored = sold >= prepared
     sold[censored] = prepared[censored]
 
-    df = pd.DataFrame(
-        {
-            "sold": sold.astype(float),
-            "prepared": prepared.astype(float),
-            "product": np.repeat(PRODUCTS, n_per),
-        }
-    )
+    df = pd.DataFrame({
+        "sold": sold.astype(float),
+        "prepared": prepared.astype(float),
+        "product": np.repeat(PRODUCTS, n_per),
+    })
     if with_price:
         df["log_price"] = np.log(5.0)
     return df
@@ -288,14 +286,12 @@ def _make_two_group_data(rng, n_per: int = 5) -> pd.DataFrame:
             prepared = np.ceil(demand * 1.3).astype(int)
             sold = np.minimum(demand, prepared)
             for s, p in zip(sold, prepared, strict=True):
-                rows.append(
-                    {
-                        "sold": float(s),
-                        "prepared": float(p),
-                        "product": product,
-                        "region": region,
-                    }
-                )
+                rows.append({
+                    "sold": float(s),
+                    "prepared": float(p),
+                    "product": product,
+                    "region": region,
+                })
     return pd.DataFrame(rows)
 
 

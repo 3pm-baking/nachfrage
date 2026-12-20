@@ -172,16 +172,14 @@ def profit_profile(
         max_q = ((max_q + batch_size - 1) // batch_size) * batch_size
 
     qs = np.arange(0, max_q + 1, batch_size)
-    utilities = np.array(
-        [
-            (
-                np.minimum(ppd_col, q).mean() * price
-                - q * unit_cost
-                - np.maximum(q - ppd_col, 0).mean() * waste_penalty
-            )
-            for q in qs
-        ]
-    )
+    utilities = np.array([
+        (
+            np.minimum(ppd_col, q).mean() * price
+            - q * unit_cost
+            - np.maximum(q - ppd_col, 0).mean() * waste_penalty
+        )
+        for q in qs
+    ])
     sellout = np.array([float((ppd_col >= q).mean()) for q in qs])
     return ProfitProfile(qs, utilities, sellout)
 
@@ -215,13 +213,11 @@ def waste_sensitivity(
         )
         if result.best_q is None:
             continue
-        results.append(
-            {
-                "lambda": lam,
-                "opt_q": result.best_q,
-                "leftovers": result.expected_leftovers,
-                "profit": result.profit,
-                "sellout": result.sellout_prob,
-            }
-        )
+        results.append({
+            "lambda": lam,
+            "opt_q": result.best_q,
+            "leftovers": result.expected_leftovers,
+            "profit": result.profit,
+            "sellout": result.sellout_prob,
+        })
     return pd.DataFrame(results)

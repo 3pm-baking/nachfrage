@@ -75,14 +75,12 @@ def make_frames() -> tuple[pd.DataFrame, pd.DataFrame]:
         prep = prepared[:n_days]
         sold = np.minimum(demand, prep)
         for d, s, p in zip(range(n_days), sold, prep, strict=True):
-            item_rows.append(
-                {
-                    "day": d,
-                    "product": product,
-                    "sold": int(s),
-                    "prepared": int(p),
-                }
-            )
+            item_rows.append({
+                "day": d,
+                "product": product,
+                "sold": int(s),
+                "prepared": int(p),
+            })
     item = pd.DataFrame(item_rows)
     # The daily-total view: sum both columns across products per day.
     totals = item.groupby("day")[["sold", "prepared"]].sum().reset_index()

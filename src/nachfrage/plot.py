@@ -18,18 +18,16 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 
 # Shared color palette
-COLORS = np.array(
-    [
-        "#66c2a5",
-        "#fc8d62",
-        "#8da0cb",
-        "#e78ac3",
-        "#a6d854",
-        "#ffd92f",
-        "#e5c494",
-        "#b3b3b3",
-    ]
-)
+COLORS = np.array([
+    "#66c2a5",
+    "#fc8d62",
+    "#8da0cb",
+    "#e78ac3",
+    "#a6d854",
+    "#ffd92f",
+    "#e5c494",
+    "#b3b3b3",
+])
 
 
 def _sensible_max(ppd_values: np.ndarray, percentile: int = 99, cap: int = 100) -> int:
@@ -121,7 +119,8 @@ def plot_calibration(
     bin_labels = [f"{b * 100:.0f}-{(b + 0.1) * 100:.0f}%" for b in bins[:-1]]
     df["p_bin"] = pd.cut(df["p_pred"], bins=bins, labels=bin_labels, right=False)
     cal = (
-        df.groupby("p_bin", observed=True)
+        df
+        .groupby("p_bin", observed=True)
         .agg(
             actual_rate=("sold_out", "mean"),
             mean_pred=("p_pred", "mean"),

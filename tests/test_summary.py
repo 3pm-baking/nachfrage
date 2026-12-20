@@ -26,14 +26,12 @@ def _make_data(rng, n_sellouts: int = 0) -> pd.DataFrame:
             prepared = np.ceil(demand * 1.3).astype(int)
             sold = np.minimum(demand, prepared)
             for s, p in zip(sold, prepared, strict=True):
-                rows.append(
-                    {
-                        "sold": float(s),
-                        "prepared": float(p),
-                        "product": product,
-                        "region": region,
-                    }
-                )
+                rows.append({
+                    "sold": float(s),
+                    "prepared": float(p),
+                    "product": product,
+                    "region": region,
+                })
     df = pd.DataFrame(rows)
     # Force deterministic sellouts (definition: sold >= prepared).
     for i in range(n_sellouts):

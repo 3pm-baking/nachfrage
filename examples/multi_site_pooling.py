@@ -99,9 +99,9 @@ def group_multipliers(model: DemandModel, group: str) -> pd.Series:
     """
     offsets = model.idata["posterior"].ds[f"{group}_offset"]
     mean_offset = offsets.mean(("chain", "draw"))
-    reference = mean_offset.sel(
-        {group: REFERENCE_SITE if group == "site" else REFERENCE_PRODUCT}
-    )
+    reference = mean_offset.sel({
+        group: REFERENCE_SITE if group == "site" else REFERENCE_PRODUCT
+    })
     return np.exp(mean_offset - reference)
 
 
